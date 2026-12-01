@@ -14,7 +14,7 @@ let
   ];
 in
 {
-  options.my.apps.browsers.enable = lib.mkEnableOption "Web browsers (Firefox and Chromium)";
+  options.my.apps.browsers.enable = lib.mkEnableOption "Web browsers (Firefox, Chromium, and Ladybird)";
 
   config = lib.mkIf config.my.apps.browsers.enable {
     programs.firefox.enable = true;
@@ -23,6 +23,7 @@ in
       (pkgs.chromium.override {
         commandLineArgs = chromiumWaylandVulkanArgs;
       })
+      pkgs.ladybird
     ];
 
     nixpkgs.config.chromium = {
