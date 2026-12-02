@@ -12,6 +12,7 @@ let
     "--disable-gpu-memory-buffer-video-frames"
     "--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE,WaylandWindowDecorations,WebRTCPipeWireCapturer"
   ];
+  ladybird = pkgs.callPackage ../../pkgs/ladybird.nix { };
 in
 {
   options.my.apps.browsers.enable = lib.mkEnableOption "Web browsers (Firefox, Chromium, and Ladybird)";
@@ -23,7 +24,7 @@ in
       (pkgs.chromium.override {
         commandLineArgs = chromiumWaylandVulkanArgs;
       })
-      pkgs.ladybird
+      ladybird
     ];
 
     nixpkgs.config.chromium = {
