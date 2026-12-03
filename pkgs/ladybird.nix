@@ -2,12 +2,12 @@
 
 let
   pname = "ladybird";
-  version = "2026.48.2";
+  version = "2026.49.0";
 
   # Official release manifest: https://download.ladybird.org/releases.json
   src = fetchurl {
     url = "https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage";
-    hash = "sha256-hySMk+Kb5AG7ZC2R0TwLpx+uWA9YLzFRErnTHyZ6RuA=";
+    hash = "sha256-o8njxXV7Vm9tKzsrN8K9wlo6pvuHHerb+7LZd3F88TU=";
   };
 
   appimageContents = appimageTools.extract {
@@ -23,7 +23,7 @@ appimageTools.wrapType2 {
     install -Dm444 ${appimageContents}/usr/share/applications/org.ladybird.Ladybird.desktop \
       $out/share/applications/org.ladybird.Ladybird.desktop
     substituteInPlace $out/share/applications/org.ladybird.Ladybird.desktop \
-      --replace-fail 'Exec=Ladybird' 'Exec=ladybird'
+      --replace-quiet 'Exec=Ladybird' 'Exec=ladybird'
 
     install -Dm444 ${appimageContents}/usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg \
       $out/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg
