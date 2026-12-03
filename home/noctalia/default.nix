@@ -41,6 +41,79 @@ in
           greeter_sync = {
             auto_sync = true;
           };
+
+          panel = {
+            control_center_placement = "floating";
+            control_center_position = "top_right";
+            session_placement = "floating";
+            wallpaper_placement = "floating";
+          };
+        };
+
+        bar.default = {
+          background_opacity = 0.0;
+          border_width = 0.0;
+          compositor_blur = false;
+          concave_edge_corners = false;
+          contact_shadow = false;
+          shadow = false;
+          font_family = "JetBrainsMono Nerd Font";
+          margin_edge = 6;
+          margin_ends = 6;
+          padding = 0;
+          panel_overlap = 0;
+          thickness = 34;
+
+          capsule = true;
+          capsule_fill = "surface_container";
+          capsule_opacity = 0.75;
+          capsule_border = "outline_variant";
+          capsule_border_width = 1.0;
+          capsule_padding = 12.0;
+          capsule_radius = 12.0;
+          capsule_thickness = 1.0;
+
+          center = [ "group:center" ];
+          end = [ "group:g1" ];
+
+          capsule_group = [
+            {
+              id = "center";
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              members = [ "clock" "media" ];
+              fill = "surface_container";
+              opacity = 0.75;
+              border = "outline_variant";
+              border_width = 1.0;
+              padding = 12.0;
+              radius = 12.0;
+              widget_spacing = 10;
+            }
+            {
+              id = "g1";
+              enabled = true;
+              accordion = false;
+              accordion_direction = "end";
+              members = [
+                "tray"
+                "notifications"
+                "clipboard"
+                "network"
+                "volume"
+                "brightness"
+                "control-center"
+                "session"
+              ];
+              fill = "surface_container";
+              opacity = 0.75;
+              border = "outline_variant";
+              border_width = 1.0;
+              padding = 12.0;
+              radius = 12.0;
+            }
+          ];
         };
 
         theme = {
