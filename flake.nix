@@ -1,6 +1,11 @@
 {
   description = "NixOS configuration with Hyprland and Home Manager";
 
+  nixConfig = {
+    extra-substituters = [ "https://noctalia.cachix.org" ];
+    extra-trusted-public-keys = [ "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=" ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager.url = "github:nix-community/home-manager/master";
@@ -9,6 +14,9 @@
     # Secrets (API keys) encrypted with age — see ./secrets/secrets.nix
     agenix.url = "github:ryantm/agenix";
     agenix.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Luciole (Noctalia Files) — omitindo follows para aproveitar o binary cache da Cachix
+    luciole.url = "github:noctalia-dev/luciole/cachix";
   };
 
   outputs = { nixpkgs, home-manager, ... }@inputs:

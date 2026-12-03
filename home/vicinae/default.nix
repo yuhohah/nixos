@@ -1,8 +1,8 @@
-{ ... }:
+{ lib, ... }:
 
 {
   programs.vicinae = {
-    enable = true;
+    enable = lib.mkDefault true;
     
     systemd = {
       enable = true;   

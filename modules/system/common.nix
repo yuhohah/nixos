@@ -6,6 +6,7 @@
     ./audio.nix
     ./hyprland.nix
     ./greetd.nix
+    ./noctalia.nix
     ./users.nix
     ./gvfs.nix
     ./apparmor.nix
@@ -55,6 +56,8 @@
       experimental-features = [ "nix-command" "flakes" ];
       accept-flake-config = true;
       auto-optimise-store = true;
+      extra-substituters = [ "https://noctalia.cachix.org" ];
+      extra-trusted-public-keys = [ "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=" ];
     };
     
     nix.gc = {

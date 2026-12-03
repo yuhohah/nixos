@@ -20,9 +20,15 @@ for _, m in ipairs(monitors) do
   })
 end
 
+local is_noctalia = host.desktop_shell == "noctalia"
+
 for _, w in ipairs(workspaces) do
-  hl.workspace_rule({
+  local rule = {
     workspace = w.workspace,
     monitor = w.monitor,
-  })
+  }
+  if is_noctalia then
+    rule.persistent = true
+  end
+  hl.workspace_rule(rule)
 end

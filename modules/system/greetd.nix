@@ -113,10 +113,15 @@ in
 {
   options.my.system.greetd = {
     enable = lib.mkEnableOption "Greetd Config";
+    backend = lib.mkOption {
+      type = lib.types.enum [ "quickshell" "noctalia" ];
+      default = "quickshell";
+      description = "Greeter backend used by greetd (quickshell or noctalia).";
+    };
     user = lib.mkOption {
       type = lib.types.str;
       default = "luan";
-      description = "Default login user pre-selected by the Quickshell greeter.";
+      description = "Default login user pre-selected by the greeter.";
     };
     background = lib.mkOption {
       type = lib.types.path;
@@ -147,22 +152,51 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    services.greetd = {
-      enable = true;
-      settings = {
-        default_session = {
-          command = "${greeterSession}";
-          user = "greeter";
+  config = lib.mkIf cfg.enable (lib.mkMerge [
+    (lib.mkIf (cfg.backend == "quickshell") {
+      services.greetd = {
+        enable = true;
+        settings = {
+          default_session = {
+            command = "${greeterSession}";
+            user = "greeter";
+          };
         };
       };
-    };
+    })
 
-    environment.sessionVariables = {
-      GTK_THEME = "Adwaita-dark";
-      MOZ_ENABLE_WAYLAND = "1";
-      QT_QPA_PLATFORM = "wayland";
-      QT_STYLE_OVERRIDE = "adwaita-dark";
-    };
-  };
+    (lib.mkIf (cfg.backend == "noctalia") {
+      services.displayManager.noctalia-greeter = {
+        enable = true;
+        passwordlessSyncUsers = [ cfg.user ];
+        cursorTheme = {
+          package = pkgs.bibata-cursors;
+          name = "Bibata-Modern-Classic";
+        };
+        settings = {
+          user.default = cfg.user;
+          session.default = "Hyprland (uwsm-managed)";
+          cursor.size = 24;
+          keyboard = {
+            layout = cfg.keyboard.layout;
+            variant = cfg.keyboard.variant;
+            options = "grp:alt_shift_toggle";
+          };
+          clock = {
+            enabled = true;
+            position = "above-panel";
+          };
+        };
+      };
+    })
+
+    {
+      environment.sessionVariables = {
+        GTK_THEME = "Adwaita-dark";
+        MOZ_ENABLE_WAYLAND = "1";
+        QT_QPA_PLATFORM = "wayland";
+        QT_STYLE_OVERRIDE = "adwaita-dark";
+      };
+    }
+  ]);
 }

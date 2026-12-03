@@ -8,6 +8,7 @@
     ./hyprland/hypridle.nix
     ./hyprland/hyprlock.nix
     ./quickshell/default.nix
+    ./noctalia/default.nix
     ./mako/default.nix
 
     # Apps

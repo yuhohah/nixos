@@ -12,6 +12,7 @@ let
 
   hostLuaText = ''
     return {
+      desktop_shell = ${luaStr cfg.desktopShell},
       keyboard = {
         layout = ${luaStr cfg.keyboard.layout},
         variant = ${luaStr cfg.keyboard.variant},
@@ -51,6 +52,12 @@ let
 in
 {
   options.my.hyprland = {
+    desktopShell = lib.mkOption {
+      type = lib.types.enum [ "quickshell" "noctalia" ];
+      default = "quickshell";
+      description = "Active desktop shell backend for Hyprland autostart, rules, and keybinds.";
+    };
+
     keyboard = {
       layout = lib.mkOption {
         type = lib.types.str;

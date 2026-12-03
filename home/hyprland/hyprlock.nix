@@ -1,8 +1,8 @@
-{ ... }:
+{ lib, ... }:
 
 {
   programs.hyprlock = {
-    enable = true;
+    enable = lib.mkDefault true;
     
     settings = {
       general = {

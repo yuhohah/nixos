@@ -60,7 +60,7 @@ in
 
   config = {
     services.hypridle = {
-      enable = true;
+      enable = lib.mkDefault true;
 
       settings = {
         general = {

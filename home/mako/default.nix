@@ -1,8 +1,8 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   services.mako = {
-    enable = true;
+    enable = lib.mkDefault true;
     settings = {
       font = "JetBrainsMono Nerd Font Mono 11";
       padding = "15,20";

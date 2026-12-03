@@ -55,13 +55,20 @@ in
     ../scripts/agent-usage.nix
   ];
 
-  options.my.quickshell.configFile = lib.mkOption {
-    type = lib.types.path;
-    default = ./hosts/nixos-btw/shell.json;
-    description = "Path to the host-specific Quickshell shell.json layout.";
+  options.my.quickshell = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable the custom Quickshell desktop shell.";
+    };
+    configFile = lib.mkOption {
+      type = lib.types.path;
+      default = ./hosts/nixos-btw/shell.json;
+      description = "Path to the host-specific Quickshell shell.json layout.";
+    };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     home.packages = [
       quickshellWrapped
       quickshellToggle

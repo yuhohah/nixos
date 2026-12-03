@@ -27,6 +27,11 @@ let
 in
 {
   options.wallpaper = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable the awww-based wallpaper script and login service.";
+    };
     dir = lib.mkOption {
       type = lib.types.path;
       description = "Wallpapers path, relative to configuration.nix.";
@@ -34,7 +39,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     home.packages = [ wallpaperScript ];
 
     systemd.user.services.wallpaper = {

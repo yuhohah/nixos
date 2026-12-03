@@ -21,6 +21,10 @@
     configDir = "/home/luan/Configuration/nixos";
   };
 
+  # Experimental: Noctalia Shell + Noctalia Greeter + Luciole (Noctalia Files)
+  # Defina como false para voltar instantaneamente para Quickshell + Mako + Vicinae + Hyprlock + Nautilus
+  my.experimental.noctalia.enable = true;
+
   # Aplicativos
   my.apps.core.enable = true;
   my.apps.browsers.enable = true;
