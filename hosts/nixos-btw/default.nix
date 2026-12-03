@@ -26,6 +26,7 @@
   my.apps.browsers.enable = true;
   my.apps.dev.enable = true;
   my.apps.media.enable = true;
+  my.apps.waydroid.enable = true;
 
   # Oculta as saídas ALC887 e mantém apenas o microfone Razer.
   services.pipewire.wireplumber.extraConfig."51-audio-devices" = {
