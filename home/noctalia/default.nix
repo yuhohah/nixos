@@ -2,6 +2,97 @@
 
 let
   cfg = config.my.experimental.noctalia;
+
+  noctaliaAudioSinkCycle = pkgs.writeShellScriptBin "noctalia-audio-sink-cycle" ''
+    set -euo pipefail
+
+    direction="''${1:-next}"
+    pw_dump="${pkgs.pipewire}/bin/pw-dump"
+    jq_bin="${pkgs.jq}/bin/jq"
+    wpctl_bin="${pkgs.wireplumber}/bin/wpctl"
+    noctalia_bin="${pkgs.noctalia}/bin/noctalia"
+
+    sinks_json="$("$pw_dump" | "$jq_bin" -c '
+      [ .[]
+        | select(.type == "PipeWire:Interface:Node" and .info.props["media.class"] == "Audio/Sink")
+        | {
+            id: .id,
+            name: (.info.props["node.name"] // ""),
+            desc: (.info.props["node.description"] // .info.props["node.nick"] // .info.props["node.name"] // "")
+          }
+      ] | sort_by(.id)
+    ')"
+
+    count="$(printf '%s' "$sinks_json" | "$jq_bin" 'length')"
+    if [ "$count" -eq 0 ]; then
+      exit 0
+    fi
+
+    current_id="$("$wpctl_bin" inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk 'NR==1 { gsub(/,/, "", $2); print $2 }')"
+    current_idx="$(printf '%s' "$sinks_json" | "$jq_bin" --argjson cur "''${current_id:-0}" 'map(.id) | index($cur) // 0')"
+
+    if [ "$count" -eq 1 ]; then
+      target_idx="$current_idx"
+    elif [ "$direction" = "prev" ] || [ "$direction" = "back" ]; then
+      target_idx="$(( (current_idx - 1 + count) % count ))"
+    else
+      target_idx="$(( (current_idx + 1) % count ))"
+    fi
+
+    target_id="$(printf '%s' "$sinks_json" | "$jq_bin" -r ".[$target_idx].id")"
+    target_info="$(printf '%s' "$sinks_json" | "$jq_bin" -r ".[$target_idx] | \"\(.name) \(.desc)\"")"
+
+    if [ "$count" -gt 1 ]; then
+      "$wpctl_bin" set-default "$target_id"
+    fi
+
+    if printf '%s' "$target_info" | grep -qi 'razer'; then
+      desired='"headset"'
+    else
+      desired='""'
+    fi
+
+    "$noctalia_bin" msg config-set widget.volume.glyph "$desired" >/dev/null 2>&1 || true
+  '';
+
+  noctaliaVolumeIconSync = pkgs.writeShellScriptBin "noctalia-volume-icon-sync" ''
+    set -euo pipefail
+
+    pw_metadata="${pkgs.pipewire}/bin/pw-metadata"
+    stdbuf_bin="${pkgs.coreutils}/bin/stdbuf"
+    noctalia_bin="${pkgs.noctalia}/bin/noctalia"
+
+    # Aguarda o socket IPC do Noctalia ficar pronto após o start da sessão
+    for _ in $(seq 1 30); do
+      if "$noctalia_bin" msg config-get widget.volume.glyph >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.5
+    done
+
+    apply_for_sink() {
+      local sink_line="$1"
+      local desired current
+      if printf '%s' "$sink_line" | grep -qi 'razer'; then
+        desired="headset"
+      else
+        desired=""
+      fi
+
+      current="$("$noctalia_bin" msg config-get widget.volume.glyph 2>/dev/null | tr -d "'\"" || true)"
+      if [ "$current" != "$desired" ]; then
+        "$noctalia_bin" msg config-set widget.volume.glyph "\"$desired\"" >/dev/null 2>&1 || true
+      fi
+    }
+
+    "$stdbuf_bin" -oL "$pw_metadata" -m 0 2>/dev/null | while IFS= read -r line; do
+      case "$line" in
+        *"key:'default.audio.sink'"*)
+          apply_for_sink "$line"
+          ;;
+      esac
+    done
+  '';
 in
 {
   imports = [
@@ -151,6 +242,35 @@ in
             };
           };
         };
+
+        widget.volume = {
+          show_label = false;
+          actions = {
+            back = "exec noctalia-audio-sink-cycle prev";
+            forward = "exec noctalia-audio-sink-cycle next";
+          };
+        };
+      };
+    };
+
+    home.packages = [
+      noctaliaAudioSinkCycle
+      noctaliaVolumeIconSync
+    ];
+
+    systemd.user.services.noctalia-volume-icon-sync = {
+      Unit = {
+        Description = "Sincroniza o ícone do widget de volume do Noctalia com o dispositivo de saída PipeWire";
+        PartOf = [ "noctalia.service" ];
+        After = [ "noctalia.service" "wireplumber.service" ];
+      };
+      Service = {
+        ExecStart = "${noctaliaVolumeIconSync}/bin/noctalia-volume-icon-sync";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install = {
+        WantedBy = [ "noctalia.service" ];
       };
     };
 
