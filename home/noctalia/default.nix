@@ -130,6 +130,7 @@ in
           telemetry_enabled = false;
           polkit_agent = false;
           launch_apps_as_systemd_services = true;
+          umbriel_overview_close_on_launch_enabled = lib.mkIf cfg.umbriel.enable true;
 
           greeter_sync = {
             auto_sync = true;
@@ -261,7 +262,8 @@ in
 
           templates = {
             enable_builtin_templates = true;
-            builtin_ids = [ "btop" "gtk3" "gtk4" "hyprland" "luciole" "qt" ];
+            builtin_ids = [ "btop" "gtk3" "gtk4" "hyprland" "luciole" "qt" ]
+              ++ lib.optionals cfg.umbriel.enable [ "umbriel" ];
           };
         };
 

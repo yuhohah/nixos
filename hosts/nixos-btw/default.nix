@@ -21,9 +21,12 @@
     configDir = "/home/luan/Configuration/nixos";
   };
 
-  # Experimental: Noctalia Shell + Noctalia Greeter + Luciole (Noctalia Files)
-  # Defina como false para voltar instantaneamente para Quickshell + Mako + Vicinae + Hyprlock + Nautilus
-  my.experimental.noctalia.enable = true;
+  # Experimental: Noctalia Shell + Noctalia Greeter + Luciole (Noctalia Files) + Umbriel
+  # Defina umbriel.enable = false para voltar ao Hyprland mantendo Noctalia, ou enable = false para voltar à stack anterior
+  my.experimental.noctalia = {
+    enable = true;
+    umbriel.enable = true;
+  };
 
   # Aplicativos
   my.apps.core.enable = true;

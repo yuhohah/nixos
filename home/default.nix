@@ -9,6 +9,7 @@
     ./hyprland/hyprlock.nix
     ./quickshell/default.nix
     ./noctalia/default.nix
+    ./umbriel/default.nix
     ./mako/default.nix
 
     # Apps

@@ -123,6 +123,11 @@ in
       default = "luan";
       description = "Default login user pre-selected by the greeter.";
     };
+    defaultSession = lib.mkOption {
+      type = lib.types.str;
+      default = "Hyprland (uwsm-managed)";
+      description = "Default session pre-selected by the Noctalia greeter.";
+    };
     background = lib.mkOption {
       type = lib.types.path;
       default = ../../images/wallpaper/1119050.jpg;
@@ -175,7 +180,7 @@ in
         };
         settings = {
           user.default = cfg.user;
-          session.default = "Hyprland (uwsm-managed)";
+          session.default = cfg.defaultSession;
           cursor.size = 24;
           keyboard = {
             layout = cfg.keyboard.layout;
