@@ -125,12 +125,25 @@ in
           font_family = "Ubuntu Nerd Font";
           avatar_path = "${../../images/profile/profile.jpg}";
           circular_avatar = true;
+          password_style = "random";
+          screen_time_enabled = true;
           telemetry_enabled = false;
           polkit_agent = false;
           launch_apps_as_systemd_services = true;
 
           greeter_sync = {
             auto_sync = true;
+          };
+
+          launcher = {
+            categories = false;
+            compact = true;
+            layout = "simple";
+
+            providers = {
+              panels.global = false;
+              session.global = true;
+            };
           };
 
           panel = {
@@ -207,25 +220,64 @@ in
           ];
         };
 
+        brightness = {
+          enable_scheduled_brightness = true;
+        };
+
+        control_center = {
+          hidden_tabs = [ "monitor" "power" "bluetooth" ];
+          sidebar = "full";
+
+          calendar = {
+            show_events_card = false;
+          };
+
+          shortcuts = [
+            { type = "wifi"; }
+            { type = "caffeine"; }
+            { type = "nightlight"; }
+            { type = "notification"; }
+          ];
+        };
+
+        desktop_widgets = {
+          enabled = false;
+        };
+
+        location = {
+          auto_locate = true;
+        };
+
+        nightlight = {
+          enabled = true;
+        };
+
         theme = {
           mode = "dark";
-          source = "builtin";
+          source = "wallpaper";
           builtin = "Catppuccin";
+          community_palette = "Oxocarbon";
+          wallpaper_scheme = "m3-content";
 
           templates = {
             enable_builtin_templates = true;
-            builtin_ids = [ "luciole" ];
+            builtin_ids = [ "btop" "gtk3" "gtk4" "hyprland" "luciole" "qt" ];
           };
         };
 
         wallpaper = {
           directory = "${../../images/wallpaper}";
-          default.path = "${../../images/wallpaper/1119050.jpg}";
+          default.path = "${../../images/wallpaper/1347180.png}";
         };
 
         lockscreen = {
           enabled = true;
           lock_before_suspend = true;
+          fingerprint = false;
+        };
+
+        lockscreen_widgets = {
+          enabled = false;
         };
 
         idle = {
@@ -243,11 +295,53 @@ in
           };
         };
 
-        widget.volume = {
-          show_label = false;
-          actions = {
-            back = "exec noctalia-audio-sink-cycle prev";
-            forward = "exec noctalia-audio-sink-cycle next";
+        widget = {
+          clock = {
+            anchor = true;
+            format = "{:%D} {:%H:%M:%S}";
+          };
+
+          "control-center" = {
+            glyph = "circle-dashed-letter-l";
+          };
+
+          launcher = {
+            enabled = false;
+          };
+
+          media = {
+            album_art_only = true;
+            art_size = 26;
+            hide_when_idle = true;
+            hide_when_no_media = true;
+            max_length = 86;
+            min_length = 3;
+            show_progress = true;
+          };
+
+          network = {
+            glyph_position = "after";
+            show_label = false;
+          };
+
+          notifications = {
+            hide_when_no_unread = true;
+          };
+
+          tray = {
+            peek = true;
+          };
+
+          volume = {
+            show_label = false;
+            actions = {
+              back = "exec noctalia-audio-sink-cycle prev";
+              forward = "exec noctalia-audio-sink-cycle next";
+            };
+          };
+
+          wallpaper = {
+            enabled = false;
           };
         };
       };
