@@ -66,6 +66,7 @@ let
           vrr = "fullscreen";
           direct_scanout = true;
           cyclic_workspaces = true;
+          workspace_axis = "horizontal";
         }
         // lib.optionalAttrs (idx == 0) {
           focus_at_startup = true;
