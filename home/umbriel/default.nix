@@ -17,7 +17,8 @@ let
     value = w.monitor;
   }) cfgHypr.workspaces);
 
-  hasPinnedWorkspaces = cfgHypr.workspaces != [ ] && monitors != [ ];
+  explicitWsMonitors = lib.unique (map (w: w.monitor) cfgHypr.workspaces);
+  hasPinnedWorkspaces = builtins.length explicitWsMonitors > 1 && monitors != [ ];
 
   # Distribui workspaces 1..10 pelos monitores quando há bindings explícitos de multi-monitor
   workspaceNumbers = builtins.genList (i: toString (i + 1)) 10;

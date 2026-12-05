@@ -51,7 +51,10 @@ in
       };
 
       # Propaga o modo experimental automaticamente para o Home Manager
-      home-manager.users.luan.my.experimental.noctalia.enable = true;
+      home-manager.users.luan.my.experimental.noctalia = {
+        enable = true;
+        isLaptop = lib.mkDefault config.my.roles.laptop.enable;
+      };
     }
 
     (lib.mkIf cfg.umbriel.enable {

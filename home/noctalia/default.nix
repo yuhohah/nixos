@@ -93,6 +93,147 @@ let
       esac
     done
   '';
+  lockscreenAvatar = pkgs.runCommand "noctalia-lockscreen-avatar.png" {
+    nativeBuildInputs = [ pkgs.imagemagick ];
+  } ''
+    magick ${../../images/profile/profile.jpg} \
+      -resize 190x190^ -gravity center -extent 190x190 \
+      \( -size 190x190 xc:black -fill white -draw "circle 94.5,94.5 94.5,0.5" \) \
+      -alpha off -compose CopyOpacity -composite \
+      -compose Over -background none -gravity center -extent 198x198 \
+      \( -size 198x198 xc:none -fill none -stroke "rgba(205,214,244,0.75)" -strokewidth 4 -draw "circle 98.5,98.5 98.5,2.5" \) \
+      -compose Over -composite \
+      "$out"
+  '';
+
+  parseLogicalSize = m:
+    let
+      dims = builtins.match "([0-9]+)x([0-9]+).*" (m.mode or "");
+      rawW = if dims != null then builtins.fromJSON (builtins.elemAt dims 0) else 1920;
+      rawH = if dims != null then builtins.fromJSON (builtins.elemAt dims 1) else 1080;
+      scaleStr = m.scale or "1";
+      scale =
+        if builtins.match "[0-9]+(\\.[0-9]+)?" scaleStr != null
+        then builtins.fromJSON scaleStr
+        else 1.0;
+    in {
+      width = (rawW * 1.0) / (scale * 1.0);
+      height = (rawH * 1.0) / (scale * 1.0);
+    };
+
+  lockscreenMonitors = config.my.hyprland.monitors;
+
+  mkLockscreenWidgetsForMonitor = m:
+    let
+      size = parseLogicalSize m;
+      cx = size.width / 2.0;
+      midY = size.height / 2.0;
+      out = m.output;
+      base = {
+        output = out;
+        placement_width = size.width;
+        placement_height = size.height;
+        rotation = 0.0;
+        enabled = true;
+      };
+    in {
+      order = [
+        "lockscreen-clock@${out}"
+        "lockscreen-date@${out}"
+        "lockscreen-avatar@${out}"
+        "lockscreen-user@${out}"
+        "lockscreen-login-box@${out}"
+      ];
+      widgets = {
+        "lockscreen-clock@${out}" = base // {
+          type = "clock";
+          inherit cx;
+          cy = midY - 200.0;
+          box_width = 500.0;
+          box_height = 104.0;
+          settings = {
+            clock_style = "digital";
+            format = "{:%H:%M:%S}";
+            center_text = true;
+            font_family = "JetBrainsMono Nerd Font";
+            color = "primary";
+            shadow = true;
+            background = false;
+          };
+        };
+
+        "lockscreen-date@${out}" = base // {
+          type = "clock";
+          inherit cx;
+          cy = midY - 108.0;
+          box_width = 520.0;
+          box_height = 38.0;
+          settings = {
+            clock_style = "digital";
+            format = "{:%A, %d de %B}";
+            center_text = true;
+            font_family = "JetBrainsMono Nerd Font";
+            color = "on_surface_variant";
+            shadow = true;
+            background = false;
+          };
+        };
+
+        "lockscreen-avatar@${out}" = base // {
+          type = "sticker";
+          inherit cx;
+          cy = midY - 10.0;
+          box_width = 99.0;
+          box_height = 99.0;
+          settings = {
+            image_path = "${lockscreenAvatar}";
+            opacity = 1.0;
+            background = false;
+          };
+        };
+
+        "lockscreen-user@${out}" = base // {
+          type = "label";
+          inherit cx;
+          cy = midY + 68.0;
+          box_width = 0.0;
+          box_height = 0.0;
+          settings = {
+            title = config.home.username;
+            description = "";
+            font_family = "JetBrainsMono Nerd Font";
+            color = "primary";
+            opacity = 1.0;
+            shadow = true;
+            background = false;
+          };
+        };
+
+        "lockscreen-login-box@${out}" = base // {
+          type = "login_box";
+          inherit cx;
+          cy = midY + 138.0;
+          settings = {
+            layout = "compact";
+            center_password_text = true;
+            background_color = "surface_container";
+            background_opacity = 0.88;
+            background_radius = 12.0;
+            input_opacity = 1.0;
+            input_radius = 8.0;
+            show_caps_lock = true;
+            show_keyboard_layout = false;
+            show_login_button = false;
+            show_password_reveal = false;
+            show_unlock_hint = false;
+          };
+        };
+      };
+    };
+
+  lockscreenBuilt = map mkLockscreenWidgetsForMonitor lockscreenMonitors;
+  lockscreenWidgetOrder = lib.concatMap (x: x.order) lockscreenBuilt;
+  lockscreenWidgetsMap = lib.foldl' (acc: x: acc // x.widgets) { } lockscreenBuilt;
 in
 {
   imports = [
@@ -101,6 +242,7 @@ in
 
   options.my.experimental.noctalia = {
     enable = lib.mkEnableOption "Experimental Noctalia desktop experience (Noctalia Shell + Luciole Files)";
+    isLaptop = lib.mkEnableOption "Laptop-specific Noctalia adjustments (battery/bluetooth/power-profile visibility and laptop idle timeouts)";
   };
 
   config = lib.mkIf cfg.enable {
@@ -130,6 +272,7 @@ in
           telemetry_enabled = false;
           polkit_agent = false;
           launch_apps_as_systemd_services = true;
+          umbriel_audio_provider_enabled = lib.mkIf cfg.umbriel.enable true;
           umbriel_overview_close_on_launch_enabled = lib.mkIf cfg.umbriel.enable true;
 
           greeter_sync = {
@@ -152,6 +295,16 @@ in
             control_center_position = "top_right";
             session_placement = "floating";
             wallpaper_placement = "floating";
+          };
+        };
+
+        plugins = {
+          enabled = [ "noctalia/bitwarden" ];
+        };
+
+        plugin_settings = {
+          "noctalia/bitwarden" = {
+            vault_timeout = "never";
           };
         };
 
@@ -201,16 +354,23 @@ in
               enabled = true;
               accordion = false;
               accordion_direction = "end";
-              members = [
-                "tray"
-                "notifications"
-                "clipboard"
-                "network"
-                "volume"
-                "brightness"
-                "control-center"
-                "session"
-              ];
+              members =
+                [
+                  "tray"
+                  "notifications"
+                  "clipboard"
+                ]
+                ++ lib.optionals cfg.isLaptop [ "bluetooth" ]
+                ++ [
+                  "network"
+                  "volume"
+                  "brightness"
+                ]
+                ++ lib.optionals cfg.isLaptop [ "battery" ]
+                ++ [
+                  "control-center"
+                  "session"
+                ];
               fill = "surface_container";
               opacity = 0.75;
               border = "outline_variant";
@@ -226,19 +386,24 @@ in
         };
 
         control_center = {
-          hidden_tabs = [ "monitor" "power" "bluetooth" ];
+          hidden_tabs = [ "monitor" ] ++ lib.optionals (!cfg.isLaptop) [ "power" "bluetooth" ];
           sidebar = "full";
 
           calendar = {
             show_events_card = false;
           };
 
-          shortcuts = [
-            { type = "wifi"; }
-            { type = "caffeine"; }
-            { type = "nightlight"; }
-            { type = "notification"; }
-          ];
+          shortcuts =
+            [ { type = "wifi"; } ]
+            ++ lib.optionals cfg.isLaptop [
+              { type = "bluetooth"; }
+              { type = "power-profile"; }
+            ]
+            ++ [
+              { type = "caffeine"; }
+              { type = "nightlight"; }
+              { type = "notification"; }
+            ];
         };
 
         desktop_widgets = {
@@ -269,89 +434,118 @@ in
 
         wallpaper = {
           directory = "${../../images/wallpaper}";
-          default.path = "${../../images/wallpaper/1347180.png}";
+          default.path = "${../../images/wallpaper/1119050.jpg}";
         };
 
         lockscreen = {
           enabled = true;
           lock_before_suspend = true;
           fingerprint = false;
+          blurred_desktop = false;
+          wallpaper = "${../../images/wallpaper/1119050.jpg}";
+          blur_intensity = 0.25;
+          tint_intensity = 0.2;
+          tint_color = "surface";
+          transition = [ "fade" ];
+          transition_duration = 350.0;
         };
 
         lockscreen_widgets = {
-          enabled = false;
+          enabled = lockscreenMonitors != [ ];
+          schema_version = 2;
+          widget_order = lockscreenWidgetOrder;
+          widget = lockscreenWidgetsMap;
         };
 
         idle = {
-          behavior = {
-            lock = {
-              enabled = true;
-              timeout = 2500;
-              action = "lock";
+          behavior =
+            {
+              lock = {
+                enabled = true;
+                timeout = config.my.hypridle.lockTimeout;
+                action = "lock";
+              };
+              screen-off = {
+                enabled = true;
+                timeout = config.my.hypridle.dpmsTimeout;
+                action = "screen_off";
+              };
+            }
+            // lib.optionalAttrs cfg.isLaptop {
+              suspend = {
+                enabled = true;
+                timeout = config.my.hypridle.suspendTimeout;
+                action = "suspend";
+              };
             };
-            screen-off = {
-              enabled = true;
-              timeout = 2530;
-              action = "screen_off";
-            };
-          };
         };
 
-        widget = {
-          clock = {
-            anchor = true;
-            format = "{:%D} {:%H:%M:%S}";
-          };
+        widget =
+          {
+            clock = {
+              anchor = true;
+              format = "{:%D} {:%H:%M:%S}";
+            };
 
-          "control-center" = {
-            glyph = "circle-dashed-letter-l";
-          };
+            "control-center" = {
+              glyph = "circle-dashed-letter-l";
+            };
 
-          launcher = {
-            enabled = false;
-          };
+            launcher = {
+              enabled = false;
+            };
 
-          media = {
-            album_art_only = true;
-            art_size = 26;
-            hide_when_idle = true;
-            hide_when_no_media = true;
-            max_length = 86;
-            min_length = 3;
-            show_progress = true;
-          };
+            media = {
+              album_art_only = true;
+              art_size = 26;
+              hide_when_idle = true;
+              hide_when_no_media = true;
+              max_length = 86;
+              min_length = 3;
+              show_progress = true;
+            };
 
-          network = {
-            glyph_position = "after";
-            show_label = false;
-          };
+            network = {
+              glyph_position = "after";
+              show_label = false;
+            };
 
-          notifications = {
-            hide_when_no_unread = true;
-          };
+            notifications = {
+              hide_when_no_unread = true;
+            };
 
-          tray = {
-            peek = true;
-          };
+            tray = {
+              peek = true;
+            };
 
-          volume = {
-            show_label = false;
-            actions = {
-              back = "exec noctalia-audio-sink-cycle prev";
-              forward = "exec noctalia-audio-sink-cycle next";
+            volume = {
+              show_label = false;
+              actions = {
+                back = "exec noctalia-audio-sink-cycle prev";
+                forward = "exec noctalia-audio-sink-cycle next";
+              };
+            };
+
+            wallpaper = {
+              enabled = false;
+            };
+          }
+          // lib.optionalAttrs cfg.isLaptop {
+            battery = {
+              show_label = true;
+            };
+            bluetooth = {
+              show_label = false;
             };
           };
-
-          wallpaper = {
-            enabled = false;
-          };
-        };
       };
     };
 
     home.packages = [
       noctaliaAudioSinkCycle
       noctaliaVolumeIconSync
+      pkgs.bitwarden-cli
+      pkgs.wtype
     ];
 
     systemd.user.services.noctalia-volume-icon-sync = {
