@@ -120,10 +120,15 @@ let
   editor = "code";
 
   umbrielSettings = {
-    # Inclui automaticamente as cores geradas pelo template oficial "umbriel" do Noctalia
-    include.optional.files = [
-      "~/.config/umbriel/noctalia.toml"
-    ];
+    # Inclui shader oficial de transição de workspace e as cores geradas pelo Noctalia
+    include = {
+      files = [
+        "${pkgs.umbriel}/share/umbriel/effects/animation/workspace_wipe/effect.toml"
+      ];
+      optional.files = [
+        "~/.config/umbriel/noctalia.toml"
+      ];
+    };
 
     general =
       {
@@ -148,6 +153,14 @@ let
       scrolling = {
         default_extent_fraction = 0.5;
       };
+    };
+
+    animation.workspaces = {
+      enabled = true;
+      style = "reveal";
+      effect = "workspace_wipe";
+      duration_ms = 300;
+      curve = "easeout";
     };
 
     appearance = {
