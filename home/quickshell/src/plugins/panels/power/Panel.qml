@@ -163,10 +163,19 @@ Panel {
     }
   }
 
-  function setProfile(profile) {
-    if (!profile || actionProc.running) return
-    actionProc.command = ["powerprofiles-set", root.discharging ? "battery" : "ac", profile]
+  function runProfileAction(arg) {
+    if (!arg || actionProc.running) return
+    actionProc.command = ["powerprofiles-set", arg]
     actionProc.running = true
+  }
+
+  function setProfile(profile) {
+    runProfileAction(profile)
+  }
+
+  // power-saver → balanced → performance → power-saver
+  function cycleProfile() {
+    runProfileAction("next")
   }
 
   function togglePercentage() {
@@ -184,6 +193,10 @@ Panel {
     function hide() { root.ipcPanel().close() }
     function toggle() { root.ipcPanel().toggle() }
     function togglePercentage() { root.ipcPanel().togglePercentage() }
+    // qs ipc call power setProfile <power-saver|balanced|performance>
+    function setProfile(profile: string) { root.ipcPanel().setProfile(profile) }
+    // qs ipc call power cycleProfile
+    function cycleProfile() { root.ipcPanel().cycleProfile() }
   }
 
   // Reject the request before changing state. Closing synchronously from
@@ -454,11 +467,14 @@ Panel {
         }
 
         // ---------- Power profile picker ----------
+        // Hidden when no profile daemon (tlp-pd / power-profiles-daemon) answers.
         PanelSeparator {
+          visible: root.profiles.length > 0
           foreground: root.bar.foreground
         }
 
         Column {
+          visible: root.profiles.length > 0
           width: parent.width
           spacing: Style.space(10)
 
@@ -485,7 +501,7 @@ Panel {
                 width: profileRow.cellWidth
                 iconText: root.profileIcon(String(modelData))
                 iconSize: Style.font.title
-                text: String(modelData).charAt(0).toUpperCase() + String(modelData).slice(1)
+                text: Model.profileLabel(String(modelData))
                 fontSize: Style.font.bodySmall
                 foreground: root.bar.foreground
                 fontFamily: root.bar.fontFamily

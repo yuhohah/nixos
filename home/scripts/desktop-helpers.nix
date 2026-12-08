@@ -535,36 +535,63 @@ let
     fi
   '';
 
-  powerprofilesList = pkgs.writeShellScriptBin "powerprofiles-list" ''
-    if command -v powerprofilesctl >/dev/null 2>&1; then
-      active=$(powerprofilesctl get 2>/dev/null || echo "balanced")
-      for p in power-saver balanced performance; do
-        if [ "$p" = "$active" ]; then
-          printf "%s\t1\n" "$p"
-        else
-          printf "%s\t0\n" "$p"
-        fi
-      done
+  # Ambos falam com a API D-Bus de perfis de energia: tlpctl (tlp-pd, notebook)
+  # ou powerprofilesctl (power-profiles-daemon). Sem daemon → lista vazia e o
+  # seletor some do painel, em vez de exibir um perfil falso.
+  powerprofilesCtl = ''
+    if command -v tlpctl >/dev/null 2>&1; then
+      ctl=tlpctl
+    elif command -v powerprofilesctl >/dev/null 2>&1; then
+      ctl=powerprofilesctl
     else
-      printf "power-saver\t0\n"
-      printf "balanced\t1\n"
-      printf "performance\t0\n"
+      ctl=""
     fi
   '';
 
+  powerprofilesList = pkgs.writeShellScriptBin "powerprofiles-list" ''
+    ${powerprofilesCtl}
+    [ -n "$ctl" ] || exit 0
+    active=$("$ctl" get 2>/dev/null) || exit 0
+    [ -n "$active" ] || exit 0
+
+    for p in power-saver balanced performance; do
+      if [ "$p" = "$active" ]; then
+        printf "%s\t1\n" "$p"
+      else
+        printf "%s\t0\n" "$p"
+      fi
+    done
+  '';
+
+  # Uso: powerprofiles-set <power-saver|balanced|performance|next>
+  # (aceita também o formato legado: powerprofiles-set <ac|battery> <perfil>)
   powerprofilesSet = pkgs.writeShellScriptBin "powerprofiles-set" ''
     profile="$2"
     [ -z "$profile" ] && profile="$1"
 
-    if command -v powerprofilesctl >/dev/null 2>&1; then
-      powerprofilesctl set "$profile" 2>/dev/null || true
-    elif command -v tlp >/dev/null 2>&1; then
-      if [ "$profile" = "power-saver" ]; then
-        tlp bat 2>/dev/null || true
-      else
-        tlp ac 2>/dev/null || true
-      fi
+    fail() {
+      echo "powerprofiles-set: $1" >&2
+      ${pkgs.libnotify}/bin/notify-send -u normal -a "Power" "Perfil de energia" "$1" 2>/dev/null || true
+      exit 1
+    }
+
+    ${powerprofilesCtl}
+    [ -n "$ctl" ] || fail "Nenhum daemon de perfis de energia (tlp-pd/power-profiles-daemon) disponível."
+
+    if [ "$profile" = "next" ]; then
+      case "$("$ctl" get 2>/dev/null)" in
+        power-saver) profile=balanced ;;
+        balanced) profile=performance ;;
+        *) profile=power-saver ;;
+      esac
     fi
+
+    case "$profile" in
+      power-saver|balanced|performance) ;;
+      *) fail "Perfil inválido: '$profile'." ;;
+    esac
+
+    "$ctl" set "$profile" || fail "Falha ao ativar o perfil '$profile'."
   '';
 
   systemStats = pkgs.writeShellScriptBin "system-stats" ''

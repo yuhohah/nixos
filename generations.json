@@ -12,11 +12,11 @@
     },
     "nixos-btw": {
       "born_at": "2025-10-22T23:14:30Z",
-      "generations_count": 328,
-      "last_generation": 328,
-      "last_rebuild": "2026-11-23T23:36:06Z"
+      "generations_count": 335,
+      "last_generation": 335,
+      "last_rebuild": "2026-12-07T21:37:45Z"
     }
   },
   "graveyard": [],
-  "total": 520
+  "total": 527
 }

@@ -45,6 +45,14 @@ function profileIcon(name) {
   return "󰂄"
 }
 
+function profileLabel(name) {
+  if (name === "power-saver") return "Saver"
+  if (name === "balanced") return "Balanced"
+  if (name === "performance") return "Performance"
+  var text = String(name || "")
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function batteryFraction(device) {
   return device && device.isPresent ? Math.max(0, Math.min(1, device.percentage)) : 0
 }
@@ -96,6 +104,7 @@ if (typeof module !== "undefined") {
     parseKeyValue: parseKeyValue,
     parseProfiles: parseProfiles,
     profileIcon: profileIcon,
+    profileLabel: profileLabel,
     batteryFraction: batteryFraction,
     chargeThresholdActive: chargeThresholdActive,
     batteryIcon: batteryIcon,

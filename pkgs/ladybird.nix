@@ -2,12 +2,12 @@
 
 let
   pname = "ladybird";
-  version = "2026.49.0";
+  version = "2026.49.2";
 
   # Official release manifest: https://download.ladybird.org/releases.json
   src = fetchurl {
     url = "https://download.ladybird.org/linux/${version}/ladybird-${version}-Linux-x86_64.AppImage";
-    hash = "sha256-o8njxXV7Vm9tKzsrN8K9wlo6pvuHHerb+7LZd3F88TU=";
+    hash = "sha256-ySF0dqsobRBZAPez2lzxjiK9Zjy0PZv6BIulSpldDcc=";
   };
 
   appimageContents = appimageTools.extract {

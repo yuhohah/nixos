@@ -229,7 +229,7 @@ let
         "Mod+Q" = { action = "window-close"; repeat = false; };
         "Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher"; repeat = false; };
         "Mod+T" = { action = "window-toggle-floating"; repeat = false; };
-        "Print" = { action = "spawn noctalia msg screenshot-annotate"; repeat = false; };
+        "Print" = { action = "spawn screenshot smart"; repeat = false; };
         "Mod+Home" = { action = "spawn noctalia msg panel-toggle wallpaper"; repeat = false; };
         "Mod+R" = { action = "config-reload"; repeat = false; };
         "Mod+L" = { action = "spawn noctalia msg session lock"; repeat = false; };

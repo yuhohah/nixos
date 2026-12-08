@@ -19,21 +19,78 @@
       usbutils            # lsusb
       pciutils            # lspci
       inxi                # Informações do sistema
-      tlp                 # Gerenciamento avançado de energia
     ];
 
     # Serviços de energia
     services.power-profiles-daemon.enable = false;
     services.upower.enable = true;
 
+    # TLP com três perfis. Sufixos (TLP >= 1.9):
+    #   _AC  → performance   _BAT → balanced   _SAV → power-saver
+    # Parâmetros sem variante _SAV usam o valor de _BAT no power-saver.
     services.tlp = {
       enable = true;
+
+      # tlp-pd expõe a API D-Bus do power-profiles-daemon (tlpctl/powerprofilesctl),
+      # permitindo trocar o perfil pelo Quickshell sem root (polkit: sessão ativa).
+      pd.enable = true;
+
       settings = {
-        CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-        CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+        # Perfil aplicado no boot e a cada troca de fonte de energia.
+        # AUTO_SWITCH=1: a escolha manual (Quickshell) vale até plugar/desplugar
+        # o carregador — evita esquecer o modo desempenho ligado na bateria.
+        TLP_AUTO_SWITCH = 1;
+        TLP_PROFILE_AC = "BAL";
+        TLP_PROFILE_BAT = "SAV";
+
+        # ---------- CPU ----------
         CPU_SCALING_GOVERNOR_ON_AC = "performance";
         CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-        CPU_BOOST_ON_BAT = 0;
+        CPU_SCALING_GOVERNOR_ON_SAV = "powersave";
+
+        CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+        CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
+        CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
+
+        CPU_MIN_PERF_ON_AC = 0;
+        CPU_MAX_PERF_ON_AC = 100;
+        CPU_MIN_PERF_ON_BAT = 0;
+        CPU_MAX_PERF_ON_BAT = 100;
+        CPU_MIN_PERF_ON_SAV = 0;
+        CPU_MAX_PERF_ON_SAV = 60;
+
+        CPU_BOOST_ON_AC = 1;
+        CPU_BOOST_ON_BAT = 1;
+        CPU_BOOST_ON_SAV = 0;
+
+        CPU_HWP_DYN_BOOST_ON_AC = 1;
+        CPU_HWP_DYN_BOOST_ON_BAT = 1;
+        CPU_HWP_DYN_BOOST_ON_SAV = 0;
+
+        # ACPI platform profile (ventoinhas/limites térmicos do firmware)
+        PLATFORM_PROFILE_ON_AC = "performance";
+        PLATFORM_PROFILE_ON_BAT = "balanced";
+        PLATFORM_PROFILE_ON_SAV = "low-power";
+
+        # ---------- Barramentos / dispositivos ----------
+        PCIE_ASPM_ON_AC = "default";
+        PCIE_ASPM_ON_BAT = "default";
+        PCIE_ASPM_ON_SAV = "powersupersave";
+
+        RUNTIME_PM_ON_AC = "on";
+        RUNTIME_PM_ON_BAT = "auto";
+
+        WIFI_PWR_ON_AC = "off";
+        WIFI_PWR_ON_BAT = "on";
+
+        USB_AUTOSUSPEND = 1;
+        SOUND_POWER_SAVE_ON_AC = 1;
+        SOUND_POWER_SAVE_ON_BAT = 1;
+        NMI_WATCHDOG = 0;
+
+        # Ao desplugar o carregador, desliga rádios ociosos (Bluetooth sem
+        # dispositivo conectado). Reative pelo painel de Bluetooth se precisar.
+        DEVICES_TO_DISABLE_ON_BAT_NOT_IN_USE = [ "bluetooth" "nfc" "wwan" ];
       };
     };
 

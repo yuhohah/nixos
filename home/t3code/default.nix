@@ -8,6 +8,8 @@ let
     export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
     export SSL_CERT_DIR=/etc/ssl/certs
     export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+    export T3CODE_TELEMETRY_ENABLED=false
+    export T3CODE_OTEL_SDK_DISABLED=true
     exec ${t3Pkg}/bin/t3 serve --host 127.0.0.1 --port 3773
   '';
 in
@@ -30,6 +32,8 @@ in
         "NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"
         "SSL_CERT_DIR=/etc/ssl/certs"
         "REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt"
+        "T3CODE_TELEMETRY_ENABLED=false"
+        "T3CODE_OTEL_SDK_DISABLED=true"
       ];
       WorkingDirectory = "%h";
       ExecStart = "${t3Runner}";

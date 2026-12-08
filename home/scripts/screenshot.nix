@@ -15,10 +15,19 @@ let
     MODE="''${1:-smart}"
     PROCESSING="''${2:-slurp}"
 
+    is_umbriel() {
+      [[ -n "''${UMBRIEL_SOCKET:-}" || "''${XDG_CURRENT_DESKTOP:-}" == "umbriel" ]]
+    }
+
     get_rectangles() {
-      local active_workspace=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused == true) | .activeWorkspace.id')
-      ${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r --arg ws "$active_workspace" '.[] | select(.activeWorkspace.id == ($ws | tonumber)) | "\(.x),\(.y) \((.width / .scale) | floor)x\((.height / .scale) | floor)"'
-      ${pkgs.hyprland}/bin/hyprctl clients -j | ${pkgs.jq}/bin/jq -r --arg ws "$active_workspace" '.[] | select(.workspace.id == ($ws | tonumber)) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
+      if is_umbriel && command -v umbriel >/dev/null 2>&1; then
+        umbriel windows --json | ${pkgs.jq}/bin/jq -r '.[] | select(.visible == true and (.minimized | not) and .w > 0 and .h > 0) | "\(.x),\(.y) \(.w)x\(.h)"'
+        umbriel outputs --json | ${pkgs.jq}/bin/jq -r '.[] | select(.enabled == true) | "\(.position.x),\(.position.y) \(.logical_size.width)x\(.logical_size.height)"'
+      else
+        local active_workspace=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused == true) | .activeWorkspace.id')
+        ${pkgs.hyprland}/bin/hyprctl clients -j | ${pkgs.jq}/bin/jq -r --arg ws "$active_workspace" '.[] | select(.workspace.id == ($ws | tonumber)) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
+        ${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r --arg ws "$active_workspace" '.[] | select(.activeWorkspace.id == ($ws | tonumber)) | "\(.x),\(.y) \((.width / .scale) | floor)x\((.height / .scale) | floor)"'
+      fi
     }
 
     case "$MODE" in
@@ -35,7 +44,11 @@ let
         kill $PID 2>/dev/null
         ;;
       fullscreen)
-        SELECTION=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused == true) | "\(.x),\(.y) \((.width / .scale) | floor)x\((.height / .scale) | floor)"')
+        if is_umbriel && command -v umbriel >/dev/null 2>&1; then
+          SELECTION=$(umbriel outputs --json | ${pkgs.jq}/bin/jq -r '.[] | select(.focused == true) | "\(.position.x),\(.position.y) \(.logical_size.width)x\(.logical_size.height)"')
+        else
+          SELECTION=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused == true) | "\(.x),\(.y) \((.width / .scale) | floor)x\((.height / .scale) | floor)"')
+        fi
         ;;
       smart|*)
         RECTS=$(get_rectangles)
