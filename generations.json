@@ -9,14 +9,16 @@
       "generations_count": 192,
       "last_generation": 192,
       "last_rebuild": "2026-10-14T00:48:41Z"
-    },
-    "nixos-btw": {
-      "born_at": "2025-10-22T23:14:30Z",
-      "generations_count": 335,
-      "last_generation": 335,
-      "last_rebuild": "2026-12-07T21:37:45Z"
     }
   },
-  "graveyard": [],
+  "graveyard": [
+    {
+      "name": "nixos-btw",
+      "born_at": "2025-10-22T23:14:30Z",
+      "died_at": "2026-12-08T22:18:36Z",
+      "generations_count": 335,
+      "last_generation": 335
+    }
+  ],
   "total": 527
 }
