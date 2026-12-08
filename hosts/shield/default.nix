@@ -81,8 +81,9 @@
     };
   };
 
-  # Kernel mais recente
+  # Kernel mais recente e governor de desempenho para desktop
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  powerManagement.cpuFreqGovernor = "performance";
 
   # SSH restrito à interface tailscale0 e autenticação somente por chave
   services.openssh = {

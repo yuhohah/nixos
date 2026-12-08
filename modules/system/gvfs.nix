@@ -11,7 +11,6 @@
     
     environment.systemPackages = with pkgs; [
       nautilus-python
-      polkit_gnome
     ];
 
     systemd.user.services.polkit-gnome-authentication-agent-1 = {

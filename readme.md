@@ -132,7 +132,7 @@ The flake features a custom NixOS generation tracking engine (`modules/system/tr
 ┌─────────────────────────────────────────┐
 │         NixOS Generation Tracker        │
 ├─────────────────────────────────────────┤
-│  Host:          nixos-btw               │
+│  Host:          shield                  │
 │  Since:         2025-10-22              │
 │  Generation:    #308                    │
 │  On this host:  308 generations         │

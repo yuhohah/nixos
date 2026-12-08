@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   quickshellAgentUsageT3code = pkgs.writeScriptBin "quickshell-agent-usage-t3code" (
@@ -44,7 +44,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf config.my.quickshell.enable {
     systemd.user.services.agent-usage-tracker = {
       Unit = {
         Description = "AI Agent Usage Metrics Tracker";

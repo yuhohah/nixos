@@ -9,6 +9,12 @@
       "generations_count": 192,
       "last_generation": 192,
       "last_rebuild": "2026-10-14T00:48:41Z"
+    },
+    "shield": {
+      "born_at": "2026-12-08T23:04:22Z",
+      "generations_count": 1,
+      "last_generation": 1,
+      "last_rebuild": "2026-12-08T23:21:06Z"
     }
   },
   "graveyard": [
@@ -20,5 +26,5 @@
       "last_generation": 335
     }
   ],
-  "total": 527
+  "total": 528
 }
