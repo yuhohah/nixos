@@ -63,7 +63,7 @@ in
     };
     configFile = lib.mkOption {
       type = lib.types.path;
-      default = ./hosts/nixos-btw/shell.json;
+      default = ./hosts/shield/shell.json;
       description = "Path to the host-specific Quickshell shell.json layout.";
     };
   };

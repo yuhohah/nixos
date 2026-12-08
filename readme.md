@@ -55,7 +55,7 @@ The configuration is structured around reusable system modules, user profiles in
 
 | Host | Profile / Role | Key Features |
 | :--- | :--- | :--- |
-| **`nixos-btw`** | **Desktop Workstation & AI Server** | • High-performance gaming with **Steam**, **GameMode**, **Gamescope**, and `ntsync` kernel tuning.<br>• Host for **T3 Code** daemon.<br>• **Tailscale Serve** HTTPS gateway (`:443`) & OpenSSH remote access.<br>• Secondary NTFS storage mount (`/mnt/disk` via `ntfs3`). |
+| **`shield`** | **Desktop Workstation & AI Server** | • High-performance gaming with **Steam**, **GameMode**, **Gamescope**, and `ntsync` kernel tuning.<br>• Host for **T3 Code** daemon.<br>• **Tailscale Serve** HTTPS gateway (`:443`) & OpenSSH remote access. |
 | **`arrow`** | **Mobile Laptop** | • Tuned for mobility and battery life with **TLP**, **UPower**, and **ACPI**.<br>• Dynamic screen brightness via `brightnessctl` and display setup with `wdisplays`.<br>• Automated low-battery notification daemon (`battery-alert`).<br>• Seamless remote AI tunneling via SSH aliases (`ai-tunnel`, `ai-tunnel-remote`). |
 
 ### Composable Roles
@@ -85,7 +85,7 @@ The status bar and desktop panels are implemented in **Quickshell (QML)** (`home
 
 - **Interactive Control Panels**: Direct flyout panels for network scanning, audio output switching & per-app volume mixer, Bluetooth pairing, and display brightness.
 - **Agent Usage Tracker**: Real-time telemetry widget tracking local T3 Code token and session usage.
-- **Per-Host Shell Layouts**: Separate, declarative `shell.json` definitions for desktop (`nixos-btw`) and laptop (`arrow`).
+- **Per-Host Shell Layouts**: Separate, declarative `shell.json` definitions for desktop (`shield`) and laptop (`arrow`).
 - **Dynamic Toggle**: Toggled cleanly via `quickshell-toggle` or bound hotkey (`Super + Alt + Q`).
 
 ### Application Launcher & UI Tools
@@ -157,7 +157,7 @@ The flake features a custom NixOS generation tracking engine (`modules/system/tr
 ├── GLOSSARY.md                # Architecture terminology and domain definitions
 │
 ├── hosts/                     # Machine-specific configurations
-│   ├── nixos-btw/             # Workstation & AI server host profile
+│   ├── shield/                # Workstation & AI server host profile
 │   └── arrow/                 # Mobile laptop host profile
 │
 ├── modules/                   # Composable NixOS system modules
@@ -221,9 +221,9 @@ Default modifier: `SUPER` (Windows key)
 
 ### 1. Build and Switch Configuration
 
-On the **Desktop** (`nixos-btw`):
+On the **Desktop** (`shield`):
 ```bash
-sudo nixos-rebuild switch --flake .#nixos-btw
+sudo nixos-rebuild switch --flake .#shield
 ```
 
 On the **Laptop** (`arrow`):

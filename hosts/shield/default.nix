@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  networking.hostName = "nixos-btw";
+  networking.hostName = "shield";
   imports = [
     ./hardware-configuration.nix
     ../../modules/system/common.nix
@@ -61,7 +61,7 @@
       ../../home/secrets
     ];
 
-    my.quickshell.configFile = ../../home/quickshell/hosts/nixos-btw/shell.json;
+    my.quickshell.configFile = ../../home/quickshell/hosts/shield/shell.json;
 
     my.hyprland = {
       keyboard = {
@@ -83,19 +83,6 @@
 
   # Kernel mais recente
   boot.kernelPackages = pkgs.linuxPackages_latest;
-
-  # Disco secundário específico da máquina
-  fileSystems."/mnt/disk" = {
-    device = "/dev/disk/by-uuid/CA28A08128A06E5F";
-    fsType = "ntfs3";
-    options = [ "rw" "uid=1000" "gid=100" "dmask=027" "fmask=137" "noatime" "nofail" ];
-  };
-
-  fileSystems."/mnt/Extra" = {
-    device = "/dev/disk/by-uuid/67dbb860-fcae-41ba-a7ce-29e2543921f7";
-    fsType = "ext4";
-    options = [ "defaults" "noatime" ];
-  };
 
   # SSH restrito à interface tailscale0 e autenticação somente por chave
   services.openssh = {

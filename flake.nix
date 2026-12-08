@@ -36,7 +36,7 @@
       };
 
       nixosConfigurations = {
-        "nixos-btw" = mkHost "nixos-btw";
+        "shield" = mkHost "shield";
         "arrow" = mkHost "arrow";
       };
     };

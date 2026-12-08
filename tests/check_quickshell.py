@@ -134,7 +134,7 @@ def check(source, host):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--host", choices=["nixos-btw", "arrow"])
+    parser.add_argument("--host", choices=["shield", "arrow"])
     args = parser.parse_args()
-    for host in [args.host] if args.host else ["nixos-btw", "arrow"]:
+    for host in [args.host] if args.host else ["shield", "arrow"]:
         check(args.source, host)

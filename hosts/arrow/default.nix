@@ -37,7 +37,7 @@
   # Role de hardware e usuário
   my.roles.laptop.enable = true;
 
-  # Layout mobile + túnel SSH via Tailscale MagicDNS para o workstation desktop (nixos-btw)
+  # Layout mobile + túnel SSH via Tailscale MagicDNS para o workstation desktop (shield)
   home-manager.users.luan = {
     my.quickshell.configFile = ../../home/quickshell/hosts/arrow/shell.json;
 
@@ -56,43 +56,43 @@
     };
 
     home.packages = [
-      (pkgs.writeShellScriptBin "tunnel-btw" ''
+      (pkgs.writeShellScriptBin "tunnel-shield" ''
         echo "=========================================================="
-        echo " Conectando ao túnel SSH com nixos-btw (Tailscale MagicDNS)"
+        echo " Conectando ao túnel SSH com shield (Tailscale MagicDNS)"
         echo "   - T3 Code:   http://localhost:3773"
         echo "=========================================================="
         echo ""
         if [ "''${1:-}" = "-s" ] || [ "''${1:-}" = "--shell" ]; then
           shift
-          exec ssh -v -L 3773:localhost:3773 nixos-btw "$@"
+          exec ssh -v -L 3773:localhost:3773 shield "$@"
         else
           echo "Pressione Ctrl+C para encerrar o túnel."
-          exec ssh -v -N -L 3773:localhost:3773 nixos-btw "$@"
+          exec ssh -v -N -L 3773:localhost:3773 shield "$@"
         fi
       '')
 
-      (pkgs.writeShellScriptBin "tunnel-btw-shell" ''
+      (pkgs.writeShellScriptBin "tunnel-shield-shell" ''
         echo "=========================================================="
-        echo " Conectando ao shell remoto com túnel SSH (nixos-btw)"
+        echo " Conectando ao shell remoto com túnel SSH (shield)"
         echo "   - T3 Code:   http://localhost:3773"
         echo "=========================================================="
         echo ""
-        exec ssh -v -L 3773:localhost:3773 nixos-btw "$@"
+        exec ssh -v -L 3773:localhost:3773 shield "$@"
       '')
     ];
 
     programs.zsh.shellAliases = {
-      ai-tunnel = "tunnel-btw";
-      ai-tunnel-remote = "tunnel-btw";
-      tunnel-btw = "tunnel-btw";
-      ssh-btw = "ssh -v nixos-btw";
+      ai-tunnel = "tunnel-shield";
+      ai-tunnel-remote = "tunnel-shield";
+      tunnel-shield = "tunnel-shield";
+      ssh-shield = "ssh -v shield";
     };
 
     xdg.desktopEntries.ai-tunnel = {
-      name = "AI SSH Tunnel (nixos-btw)";
+      name = "AI SSH Tunnel (shield)";
       genericName = "SSH Tunnel";
-      comment = "Conecta ao túnel SSH do nixos-btw (T3 Code)";
-      exec = "alacritty -e tunnel-btw";
+      comment = "Conecta ao túnel SSH do shield (T3 Code)";
+      exec = "alacritty -e tunnel-shield";
       terminal = false;
       icon = "network-vpn";
       categories = [ "Network" "Development" ];

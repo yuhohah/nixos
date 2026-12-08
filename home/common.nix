@@ -75,8 +75,8 @@
       "*" = {};
 
       # Conexão via Tailscale MagicDNS
-      "nixos-btw" = {
-        HostName = "nixos-btw";
+      "shield" = {
+        HostName = "shield";
         User = "luan";
         IdentityFile = "~/.ssh/id_ed25519";
         ServerAliveInterval = 30;
@@ -84,7 +84,7 @@
       };
 
       "nixos-ai-tunnel" = {
-        HostName = "nixos-btw";
+        HostName = "shield";
         User = "luan";
         IdentityFile = "~/.ssh/id_ed25519";
         LocalForward = [
@@ -96,7 +96,7 @@
 
       # Alias legado mantido por compatibilidade (também via MagicDNS)
       "nixos-ai-tunnel-ts" = {
-        HostName = "nixos-btw";
+        HostName = "shield";
         User = "luan";
         IdentityFile = "~/.ssh/id_ed25519";
         LocalForward = [

@@ -6,9 +6,9 @@
 # (home/secrets/default.nix) using ~/.ssh/id_ed25519.
 let
   luan-arrow = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDWIovLxUNhoNHtYwSVduhurWeQkttct4dOrNALPrhNB luan@arrow";
-  luan-nixos-btw = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIAFLkwSZo+6o951tDjYkAYW8khMXzFccWAtN5lMpVwp luan@nixos-btw";
+  luan-shield = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIAFLkwSZo+6o951tDjYkAYW8khMXzFccWAtN5lMpVwp luan@shield";
 
-  users = [ luan-arrow luan-nixos-btw ];
+  users = [ luan-arrow luan-shield ];
 in
 {
   # Example: "my-secret.age".publicKeys = users;

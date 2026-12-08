@@ -9,7 +9,7 @@ The integration check requires a running Hyprland session. With two monitors it 
 Build and check each host's configuration:
 
 ```sh
-for host in nixos-btw arrow; do
+for host in shield arrow; do
   config=$(nix build --no-link --print-out-paths ".#nixosConfigurations.$host.config.home-manager.users.luan.xdg.configFile.quickshell.source")
   python3 tests/check_quickshell.py --source "$config" --host "$host"
 done
