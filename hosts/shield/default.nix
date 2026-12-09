@@ -89,7 +89,7 @@
   fileSystems."/mnt/Jogos" = {
     device = "/dev/disk/by-uuid/F239-B8DB";
     fsType = "exfat";
-    options = [ "rw" "uid=1000" "gid=996" "umask=0022" "noatime" "nofail" "x-systemd.device-timeout=5s" ];
+    options = [ "rw" "uid=1000" "gid=996" "umask=0022" "noatime" "nofail" "x-systemd.device-timeout=5s" "x-gvfs-show" "x-gvfs-name=Jogos" ];
   };
 
   # Kernel mais recente, firmware e perfil de energia/desempenho herdados do desktop anterior

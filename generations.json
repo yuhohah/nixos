@@ -12,9 +12,9 @@
     },
     "shield": {
       "born_at": "2026-12-08T23:04:22Z",
-      "generations_count": 1,
-      "last_generation": 1,
-      "last_rebuild": "2026-12-08T23:21:06Z"
+      "generations_count": 2,
+      "last_generation": 2,
+      "last_rebuild": "2026-12-09T02:30:22Z"
     }
   },
   "graveyard": [
@@ -26,5 +26,5 @@
       "last_generation": 335
     }
   ],
-  "total": 528
+  "total": 529
 }
