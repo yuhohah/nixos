@@ -1,4 +1,4 @@
-{ pkgs ? import <nixpkgs> { overlays = [ (import ./overlays/ai-tools.nix) ]; } }:
+{ pkgs ? import <nixpkgs> { } }:
 
 let
   t3 = pkgs.callPackage ./home/t3code/package.nix { };

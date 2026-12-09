@@ -27,7 +27,6 @@
       devShells.${system}.default = import ./shell.nix {
         pkgs = import nixpkgs {
           inherit system;
-          overlays = [ (import ./overlays/ai-tools.nix) ];
         };
       };
 

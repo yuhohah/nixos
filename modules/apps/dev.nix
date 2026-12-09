@@ -4,8 +4,6 @@
   options.my.apps.dev.enable = lib.mkEnableOption "Development tools, AI CLIs, Docker and Wireshark";
 
   config = lib.mkIf config.my.apps.dev.enable {
-    nixpkgs.overlays = [ (import ../../overlays/ai-tools.nix) ];
-
     environment.systemPackages = with pkgs; [
       vscode
       obsidian
