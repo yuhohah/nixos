@@ -3,11 +3,11 @@
 let
   cfgNoctalia = config.my.experimental.noctalia;
   cfg = cfgNoctalia.umbriel;
-  cfgHypr = config.my.hyprland;
+  cfgDesktop = config.my.desktop;
 
   tomlFormat = pkgs.formats.toml { };
 
-  monitors = cfgHypr.monitors;
+  monitors = cfgDesktop.monitors;
   monitorNames = map (m: m.output) monitors;
   primaryMonitor = if monitors != [ ] then (builtins.head monitors).output else "";
 
@@ -15,9 +15,9 @@ let
   explicitWsMonitor = builtins.listToAttrs (map (w: {
     name = w.workspace;
     value = w.monitor;
-  }) cfgHypr.workspaces);
+  }) cfgDesktop.workspaces);
 
-  explicitWsMonitors = lib.unique (map (w: w.monitor) cfgHypr.workspaces);
+  explicitWsMonitors = lib.unique (map (w: w.monitor) cfgDesktop.workspaces);
   hasPinnedWorkspaces = builtins.length explicitWsMonitors > 1 && monitors != [ ];
 
   # Distribui workspaces 1..10 pelos monitores quando há bindings explícitos de multi-monitor
@@ -135,7 +135,7 @@ let
     general =
       {
         # O Noctalia Shell já inicia automaticamente via systemd (graphical-session.target)
-        autostart = cfgHypr.autostart;
+        autostart = cfgDesktop.autostart;
         xwayland = true;
         xwayland_native_resolution = true;
         xwayland_xsettings = true;
@@ -191,8 +191,8 @@ let
 
     input = {
       keyboard = {
-        layout = cfgHypr.keyboard.layout;
-        variant = cfgHypr.keyboard.variant;
+        layout = cfgDesktop.keyboard.layout;
+        variant = cfgDesktop.keyboard.variant;
         options = "grp:alt_shift_toggle";
         numlock_toggle = true;
       };

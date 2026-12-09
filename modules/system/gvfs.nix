@@ -8,10 +8,6 @@
     services.gnome.gnome-keyring.enable = false;
     security.polkit.enable = true;
     programs.dconf.enable = true;
-    
-    environment.systemPackages = with pkgs; [
-      nautilus-python
-    ];
 
     systemd.user.services.polkit-gnome-authentication-agent-1 = {
       description = "polkit-gnome-authentication-agent-1";

@@ -6,15 +6,9 @@
   config = lib.mkIf config.my.roles.laptop.enable {
     # Ferramentas e utilitários para mobilidade / laptop
     environment.systemPackages = with pkgs; [
-      brightnessctl       # Controle de brilho de tela
-      pamixer             # Controle de volume via CLI
-      playerctl           # Controle de media players
+      brightnessctl       # Controle de brilho de tela e teclado
       acpi                # Informações de bateria
       powertop            # Monitor de consumo de energia
-      networkmanagerapplet # Applet de rede
-      wdisplays           # Configuração de displays externos
-      wlr-randr           # Gerenciamento de monitores via CLI
-      wlogout             # Menu de logout / suspend / shutdown
       lm_sensors          # Sensores térmicos
       usbutils            # lsusb
       pciutils            # lspci
@@ -32,12 +26,12 @@
       enable = true;
 
       # tlp-pd expõe a API D-Bus do power-profiles-daemon (tlpctl/powerprofilesctl),
-      # permitindo trocar o perfil pelo Quickshell sem root (polkit: sessão ativa).
+      # permitindo trocar o perfil pelo shell sem root (polkit: sessão ativa).
       pd.enable = true;
 
       settings = {
         # Perfil aplicado no boot e a cada troca de fonte de energia.
-        # AUTO_SWITCH=1: a escolha manual (Quickshell) vale até plugar/desplugar
+        # AUTO_SWITCH=1: a escolha manual vale até plugar/desplugar
         # o carregador — evita esquecer o modo desempenho ligado na bateria.
         TLP_AUTO_SWITCH = 1;
         TLP_PROFILE_AC = "BAL";
@@ -97,7 +91,6 @@
     # Daemons de hardware e automação
     services.acpid.enable = true;
     services.udisks2.enable = true;
-    services.blueman.enable = true;
 
     hardware.bluetooth = {
       enable = true;
@@ -124,7 +117,7 @@
         ../../home/scripts/battery-alert.nix
       ];
 
-      my.hypridle = {
+      my.desktop.idle = {
         screensaverTimeout = lib.mkDefault 150;
         lockTimeout = lib.mkDefault 480;
         suspendTimeout = lib.mkDefault 900;

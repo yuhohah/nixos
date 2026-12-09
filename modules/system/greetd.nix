@@ -2,122 +2,53 @@
 
 let
   cfg = config.my.system.greetd;
-  luaStr = s: builtins.toJSON s;
 
-  hmHyprland =
+  hmDesktop =
     if (config.home-manager.users ? ${cfg.user}) && (config.home-manager.users.${cfg.user} ? my)
-    then config.home-manager.users.${cfg.user}.my.hyprland
+    then config.home-manager.users.${cfg.user}.my.desktop
     else {
       keyboard = { layout = "us"; variant = "intl"; };
       monitors = [ ];
     };
 
-  sessionCmd = [
-    "${pkgs.uwsm}/bin/uwsm"
-    "start"
-    "-e"
-    "-D"
-    "Hyprland"
-    "hyprland.desktop"
-  ];
+  noctaliaOutputLayout = lib.concatMapStringsSep "; " (m:
+    "${m.output}:${builtins.replaceStrings [ "x" ] [ "," ] (m.position or "0x0")}"
+  ) cfg.monitors;
 
-  greeterConfigQml = pkgs.writeText "GreeterConfig.qml" ''
-    pragma Singleton
-    import QtQuick
+  noctaliaOutputScales = lib.concatMapStringsSep "; " (m:
+    "${m.output}:${m.scale or "1"}"
+  ) cfg.monitors;
 
-    QtObject {
-      readonly property string user: ${builtins.toJSON cfg.user}
-      readonly property string backgroundPath: ${builtins.toJSON "file://${cfg.background}"}
-      readonly property string avatarPath: ${builtins.toJSON "file://${cfg.avatar}"}
-      readonly property var sessionCommand: ${builtins.toJSON sessionCmd}
-    }
-  '';
+  parseRefreshRate = m:
+    let
+      match = builtins.match ".*@([0-9]+(\\.[0-9]+)?)" (m.mode or "");
+    in
+    if match == null
+    then null
+    else
+      let
+        hz = builtins.fromJSON (builtins.elemAt match 0);
+      in
+      "${m.output}:${toString (builtins.floor (hz + 0.5))}";
 
-  greeterQmldir = pkgs.writeText "qmldir" ''
-    singleton GreeterConfig 1.0 GreeterConfig.qml
-  '';
+  noctaliaRefreshEntries = lib.filter (x: x != null) (map parseRefreshRate cfg.monitors);
+  noctaliaOutputRefreshRate = lib.concatStringsSep "; " noctaliaRefreshEntries;
 
-  greeterQmlDir = pkgs.runCommand "quickshell-greetd-greeter" { } ''
-    mkdir -p $out
-    cp ${./greetd-greeter/shell.qml} $out/shell.qml
-    cp ${greeterConfigQml} $out/GreeterConfig.qml
-    cp ${greeterQmldir} $out/qmldir
-  '';
+  noctaliaWallpaperAttrs = {
+    path = "${cfg.background}";
+    fill_mode = "crop";
+    blur = 0.25;
+    tint = 0.2;
+  };
 
-  greeterLauncher = pkgs.writeShellScript "quickshell-greeter-launch" ''
-    export PATH="${lib.makeBinPath [ pkgs.bash pkgs.coreutils ]}:/run/current-system/sw/bin"
-    ${pkgs.quickshell}/bin/quickshell --no-color -p ${greeterQmlDir}
-    ${pkgs.hyprland}/bin/hyprctl dispatch exit >/dev/null 2>&1 || true
-  '';
-
-  renderMonitor = m:
-    "hl.monitor({ output = ${luaStr m.output}, mode = ${luaStr m.mode}, position = ${luaStr m.position}, scale = ${luaStr m.scale} })";
-
-  greeterHyprlandLuaText = ''
-    hl.config({
-      misc = {
-        disable_hyprland_logo = true,
-        disable_splash_rendering = true,
-        force_default_wallpaper = 0,
-        background_color = "rgb(1e1e2e)",
-      },
-      animations = {
-        enabled = false,
-      },
-      input = {
-        kb_layout = ${luaStr cfg.keyboard.layout},
-        kb_variant = ${luaStr cfg.keyboard.variant},
-        kb_options = "grp:alt_shift_toggle",
-        follow_mouse = 1,
-        touchpad = {
-          natural_scroll = true,
-        },
-      },
-      cursor = {
-        inactive_timeout = 1,
-        hide_on_key_press = true,
-      },
-    })
-
-    ${lib.concatMapStringsSep "\n" renderMonitor cfg.monitors}
-
-    hl.on("hyprland.start", function()
-      hl.exec_cmd(${luaStr "${greeterLauncher}"})
-    end)
-  '';
-
-  # Validação sintática estática da config Lua do compositor do greeter no build
-  greeterHyprlandConfig = pkgs.runCommand "greeter-hyprland.lua" {
-    nativeBuildInputs = [ pkgs.luajit ];
-  } ''
-    cp ${pkgs.writeText "greeter-hyprland-raw.lua" greeterHyprlandLuaText} $out
-    ${pkgs.luajit}/bin/luajit -b "$out" /dev/null
-  '';
-
-  greeterSession = pkgs.writeShellScript "quickshell-greeter-session" ''
-    set -u
-    runtime_dir="''${XDG_RUNTIME_DIR:-/tmp/greeter-$UID}"
-    mkdir -p "$runtime_dir/greeter-home" "$runtime_dir/greeter-cache" "$runtime_dir/greeter-config" "$runtime_dir/greeter-state"
-    export HOME="$runtime_dir/greeter-home"
-    export XDG_CACHE_HOME="$runtime_dir/greeter-cache"
-    export XDG_CONFIG_HOME="$runtime_dir/greeter-config"
-    export XDG_STATE_HOME="$runtime_dir/greeter-state"
-    export LANG="pt_BR.UTF-8"
-    export XDG_SESSION_TYPE="wayland"
-    export QT_QPA_PLATFORM="wayland"
-    export QT_WAYLAND_DISABLE_WINDOWDECORATION="1"
-    unset QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
-    exec ${pkgs.hyprland}/bin/Hyprland --config ${greeterHyprlandConfig}
-  '';
+  noctaliaOutputWallpapers = builtins.listToAttrs (map (m: {
+    name = m.output;
+    value = noctaliaWallpaperAttrs;
+  }) cfg.monitors);
 in
 {
   options.my.system.greetd = {
-    enable = lib.mkEnableOption "Greetd Config";
-    backend = lib.mkOption {
-      type = lib.types.enum [ "quickshell" "noctalia" ];
-      default = "quickshell";
-      description = "Greeter backend used by greetd (quickshell or noctalia).";
-    };
+    enable = lib.mkEnableOption "Greetd / Noctalia Greeter Config";
     user = lib.mkOption {
       type = lib.types.str;
       default = "luan";
@@ -125,83 +56,143 @@ in
     };
     defaultSession = lib.mkOption {
       type = lib.types.str;
-      default = "Hyprland (uwsm-managed)";
+      default = "Umbriel";
       description = "Default session pre-selected by the Noctalia greeter.";
     };
     background = lib.mkOption {
       type = lib.types.path;
       default = ../../images/wallpaper/1119050.jpg;
-      description = "Wallpaper path rendered with blur on the login greeter.";
+      description = "Wallpaper path rendered with blur and tint on the Noctalia login greeter.";
     };
     avatar = lib.mkOption {
       type = lib.types.path;
       default = ../../images/profile/profile.jpg;
-      description = "Circular profile picture displayed on the login greeter.";
+      description = "Profile picture registered in AccountsService for the Noctalia login greeter.";
     };
     keyboard = {
       layout = lib.mkOption {
         type = lib.types.str;
-        default = hmHyprland.keyboard.layout;
+        default = hmDesktop.keyboard.layout;
         description = "XKB keyboard layout(s) used on the login screen.";
       };
       variant = lib.mkOption {
         type = lib.types.str;
-        default = hmHyprland.keyboard.variant;
+        default = hmDesktop.keyboard.variant;
         description = "XKB keyboard variant(s) used on the login screen.";
       };
     };
     monitors = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-      default = hmHyprland.monitors;
-      description = "Monitor rules applied in the isolated greeter Hyprland session.";
+      default = hmDesktop.monitors;
+      description = "Monitor definitions applied to Noctalia Greeter layout, scale, refresh rate, and wallpaper.";
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    (lib.mkIf (cfg.backend == "quickshell") {
-      services.greetd = {
-        enable = true;
-        settings = {
-          default_session = {
-            command = "${greeterSession}";
-            user = "greeter";
-          };
-        };
+  config = lib.mkIf cfg.enable {
+    services.displayManager.noctalia-greeter = {
+      enable = lib.mkDefault true;
+      passwordlessSyncUsers = [ cfg.user ];
+      cursorTheme = {
+        package = pkgs.bibata-cursors;
+        name = "Bibata-Modern-Classic";
       };
-    })
+      settings = {
+        user.default = cfg.user;
+        session.default = cfg.defaultSession;
+        cursor.size = 24;
+        keyboard = {
+          layout = cfg.keyboard.layout;
+          variant = cfg.keyboard.variant;
+          options = "grp:alt_shift_toggle";
+        };
+        appearance = {
+          scheme = "Synced";
+          theme_mode = "dark";
+          font_family = "Ubuntu Nerd Font";
+          password_style = "random";
+          corner_radius_scale = 1.0;
+          hide_logo = true;
+          scheme_selector_position = "hidden";
+          power_buttons_position = "bottom-right";
 
-    (lib.mkIf (cfg.backend == "noctalia") {
-      services.displayManager.noctalia-greeter = {
-        enable = true;
-        passwordlessSyncUsers = [ cfg.user ];
-        cursorTheme = {
-          package = pkgs.bibata-cursors;
-          name = "Bibata-Modern-Classic";
-        };
-        settings = {
-          user.default = cfg.user;
-          session.default = cfg.defaultSession;
-          cursor.size = 24;
-          keyboard = {
-            layout = cfg.keyboard.layout;
-            variant = cfg.keyboard.variant;
-            options = "grp:alt_shift_toggle";
+          # Paleta Material 3 escura (m3-content) gerada pelo Noctalia a partir do wallpaper do desktop
+          palette = {
+            primary = "#e4b5ff";
+            on_primary = "#4e0377";
+            secondary = "#dbbbeb";
+            on_secondary = "#3e274d";
+            tertiary = "#ffafd5";
+            on_tertiary = "#620142";
+            error = "#ffb4ab";
+            on_error = "#690005";
+            surface = "#161218";
+            on_surface = "#eadfe9";
+            surface_variant = "#231e25";
+            on_surface_variant = "#cfc2d2";
+            outline = "#4d4450";
+            shadow = "#000000";
+            hover = "#ffafd5";
+            on_hover = "#620142";
           };
-          clock = {
-            enabled = true;
-            position = "above-panel";
-          };
-        };
-      };
-    })
 
-    {
-      environment.sessionVariables = {
-        GTK_THEME = "Adwaita-dark";
-        MOZ_ENABLE_WAYLAND = "1";
-        QT_QPA_PLATFORM = "wayland";
-        QT_STYLE_OVERRIDE = "adwaita-dark";
+          wallpaper = noctaliaWallpaperAttrs;
+        }
+        // lib.optionalAttrs (cfg.monitors != [ ]) {
+          # Duplica blur/tint por conector para não ser sobrescrito pelas entradas por saída do sync.toml
+          wallpapers = noctaliaOutputWallpapers;
+        };
+        clock = {
+          enabled = true;
+          position = "above-panel";
+          time_format = "{:%H:%M}";
+          date_format = "{:%A, %d de %B}";
+          time_font_size = 64;
+          date_font_size = 16;
+        };
+      }
+      // lib.optionalAttrs (cfg.monitors != [ ]) {
+        output = {
+          layout = noctaliaOutputLayout;
+          scales = noctaliaOutputScales;
+        }
+        // lib.optionalAttrs (noctaliaRefreshEntries != [ ]) {
+          refresh_rate = noctaliaOutputRefreshRate;
+        };
       };
-    }
-  ]);
+    };
+
+    # Registra o avatar declarativo no AccountsService antes do greetd iniciar (o greeter lê IconFile dali)
+    systemd.services.noctalia-greeter-avatar = lib.mkIf config.services.displayManager.noctalia-greeter.enable {
+      description = "Sincroniza o avatar do usuário no AccountsService para o Noctalia Greeter";
+      after = [ "accounts-daemon.service" ];
+      requires = [ "accounts-daemon.service" ];
+      before = [ "greetd.service" ];
+      wantedBy = [ "graphical.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = pkgs.writeShellScript "sync-greeter-avatar" ''
+          set -euo pipefail
+          user_path="$(${pkgs.systemd}/bin/busctl --system --json=short call \
+            org.freedesktop.Accounts \
+            /org/freedesktop/Accounts \
+            org.freedesktop.Accounts \
+            FindUserByName s ${lib.escapeShellArg cfg.user} \
+            | ${pkgs.jq}/bin/jq -r '.data[0]')"
+          ${pkgs.systemd}/bin/busctl --system call \
+            org.freedesktop.Accounts \
+            "$user_path" \
+            org.freedesktop.Accounts.User \
+            SetIconFile s ${lib.escapeShellArg "${cfg.avatar}"}
+        '';
+      };
+    };
+
+    environment.sessionVariables = {
+      GTK_THEME = "Adwaita-dark";
+      MOZ_ENABLE_WAYLAND = "1";
+      QT_QPA_PLATFORM = "wayland";
+      QT_STYLE_OVERRIDE = "adwaita-dark";
+    };
+  };
 }

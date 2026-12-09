@@ -20,6 +20,8 @@ in
       mangohud
       goverlay
       gamescope
+      libratbag
+      piper
       longshotLauncher
     ];
 
@@ -74,7 +76,7 @@ in
       "vm.max_map_count" = 2147483642;
     };
 
-    home-manager.users.luan.my.hyprland.autostart = [
+    home-manager.users.luan.my.desktop.autostart = [
       "corectrl --minimize-systray"
     ];
   };

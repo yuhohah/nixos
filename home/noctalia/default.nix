@@ -121,7 +121,7 @@ let
       height = (rawH * 1.0) / (scale * 1.0);
     };
 
-  lockscreenMonitors = config.my.hyprland.monitors;
+  lockscreenMonitors = config.my.desktop.monitors;
 
   mkLockscreenWidgetsForMonitor = m:
     let
@@ -246,16 +246,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Desativa componentes da stack anterior para evitar conflitos (bar, notificações, launcher, lock, idle, wallpaper)
-    my.quickshell.enable = lib.mkForce false;
-    my.hyprland.desktopShell = lib.mkForce "noctalia";
-    services.mako.enable = lib.mkForce false;
-    programs.vicinae.enable = lib.mkForce false;
-    programs.hyprlock.enable = lib.mkForce false;
-    services.hypridle.enable = lib.mkForce false;
-    wallpaper.enable = lib.mkForce false;
-
-    # Noctalia Shell v5 (serviço systemd do usuário integrado ao graphical-session.target via UWSM)
+    # Noctalia Shell v5 (serviço systemd do usuário integrado ao graphical-session.target)
     programs.noctalia = {
       enable = true;
       package = pkgs.noctalia;
@@ -427,7 +418,7 @@ in
 
           templates = {
             enable_builtin_templates = true;
-            builtin_ids = [ "btop" "gtk3" "gtk4" "hyprland" "luciole" "qt" ]
+            builtin_ids = [ "btop" "gtk3" "gtk4" "luciole" "qt" ]
               ++ lib.optionals cfg.umbriel.enable [ "umbriel" ];
           };
         };
@@ -468,7 +459,7 @@ in
 
           behavior =
             let
-              idleCfg = config.my.hypridle;
+              idleCfg = config.my.desktop.idle;
               screensaverCmd =
                 if idleCfg.dimOnIdle
                 then "brightnessctl -s set ${idleCfg.dimLevel}; run-screensaver"

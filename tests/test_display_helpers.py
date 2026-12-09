@@ -11,7 +11,7 @@ REPO = Path(__file__).resolve().parents[1]
 
 class TextSizeTest(unittest.TestCase):
     def test_writes_mutable_state_and_validates_input(self):
-        source = (REPO / "home/scripts/desktop-helpers.nix").read_text()
+        source = (REPO / "legacy/home/scripts/desktop-helpers.nix").read_text()
         script = source.split('displayTextSize = pkgs.writeShellScriptBin "display-text-size" \'\'', 1)[1].split("\n  '';", 1)[0]
         script = script.replace("''${", "${").replace("${pkgs.gawk}/bin/awk", shutil.which("awk"))
         with tempfile.TemporaryDirectory() as directory:

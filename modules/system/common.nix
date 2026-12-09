@@ -4,16 +4,15 @@
   imports = [
     ./networking.nix
     ./audio.nix
-    ./hyprland.nix
     ./greetd.nix
     ./noctalia.nix
     ./users.nix
     ./gvfs.nix
-    ./apparmor.nix
     ./tracker.nix
     ./home-manager.nix
     ../roles/default.nix
     ../apps/default.nix
+    ../../legacy/nixos
   ];
   
   options.my.system.core.enable = lib.mkEnableOption "Core System Config";

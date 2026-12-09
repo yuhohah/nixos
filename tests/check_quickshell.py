@@ -26,7 +26,7 @@ def check(source, host):
         shutil.copytree(source, config)
         config.chmod(config.stat().st_mode | 0o200)
         (config / "shell.json").unlink(missing_ok=True)
-        shutil.copyfile(REPO / f"home/quickshell/hosts/{host}/shell.json", config / "shell.json")
+        shutil.copyfile(REPO / f"legacy/home/quickshell/hosts/{host}/shell.json", config / "shell.json")
         assert (config / "bin/monitor-scaling").is_file(), "Pass the Nix-built configuration, including helpers"
         # Query actual popup instances, without adding a diagnostics API to
         # the shipped shell. This catches successful IPC calls that route to

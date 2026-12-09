@@ -14,10 +14,7 @@
     #scripts
     ./scripts/screenshot.nix
     ./scripts/screensaver.nix
-    ./scripts/wallpaper.nix
   ];
-
-  wallpaper.dir = ../images/wallpaper;
 
   xdg.enable = true;
   xdg.userDirs = {

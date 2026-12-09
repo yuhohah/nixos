@@ -9,14 +9,9 @@
       wget
       tree
       neovim
-      awww
-      nautilus
       pavucontrol
-      home-manager
       btop
       bash
-      hypridle
-      terminaltexteffects
       ntfs3g
       exfatprogs
 
@@ -29,11 +24,7 @@
       jq
       libnotify
 
-      libratbag
-      piper
       aisleriot
     ];
-
-    security.pam.services.hyprlock = {};
   };
 }

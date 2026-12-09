@@ -14,7 +14,6 @@
       home = "/home/luan";
       homeMode = "700";
       linger = true;
-      packages = with pkgs; [ tree ];
     };
   };
 }

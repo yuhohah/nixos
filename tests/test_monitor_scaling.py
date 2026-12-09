@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 import json
 
-spec = importlib.util.spec_from_file_location("scaling", Path(__file__).resolve().parents[1] / "home/scripts/monitor-scaling.py")
+spec = importlib.util.spec_from_file_location("scaling", Path(__file__).resolve().parents[1] / "legacy/home/scripts/monitor-scaling.py")
 scaling = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scaling)
 

@@ -11,18 +11,16 @@
   my.system.core.enable = true;
   my.system.networking.enable = true;
   my.system.audio.enable = true;
-  my.system.hyprland.enable = true;
   my.system.greetd.enable = true;
   my.system.users.enable = true;
   my.system.gvfs.enable = true;
-  my.system.apparmor.enable = true;
   my.system.tracker = {
     enable = true;
     configDir = "/home/luan/Configuration/nixos";
   };
 
-  # Experimental: Noctalia Shell + Noctalia Greeter + Luciole (Noctalia Files) + Umbriel
-  # Defina umbriel.enable = false para voltar ao Hyprland mantendo Noctalia, ou enable = false para voltar à stack anterior
+  # Noctalia Shell + Noctalia Greeter + Luciole (Noctalia Files) + Umbriel
+  # Para reativar a stack antiga (Hyprland + Quickshell), habilite my.legacy.desktop.enable = true
   my.experimental.noctalia = {
     enable = true;
     umbriel.enable = true;
@@ -62,9 +60,7 @@
       ../../home/t3code
     ];
 
-    my.quickshell.configFile = ../../home/quickshell/hosts/shield/shell.json;
-
-    my.hyprland = {
+    my.desktop = {
       keyboard = {
         layout = "us";
         variant = "intl";

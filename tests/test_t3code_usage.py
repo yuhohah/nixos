@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 import unittest
 
-spec = importlib.util.spec_from_file_location("t3_usage", Path(__file__).resolve().parents[1] / "home/scripts/agent-usage-t3code.py")
+spec = importlib.util.spec_from_file_location("t3_usage", Path(__file__).resolve().parents[1] / "legacy/home/scripts/agent-usage-t3code.py")
 usage = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(usage)
 NOW = dt.datetime.fromisoformat("2026-10-27T12:00:00+00:00").astimezone()

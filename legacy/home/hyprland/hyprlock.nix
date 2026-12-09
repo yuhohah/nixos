@@ -14,7 +14,7 @@
       background = [
         {
           monitor = "";
-          path = "${../../images/wallpaper/1119050.jpg}";
+          path = "${../../../images/wallpaper/1119050.jpg}";
           blur_passes = 2;
           blur_size = 1;
           noise = 0.0117;
@@ -51,7 +51,7 @@
       image = [
         {
           monitor = "";
-          path = "${../../images/profile/profile.jpg}";
+          path = "${../../../images/profile/profile.jpg}";
           border_size = 2;
           border_color = "rgba(205, 214, 244, 0.75)";
           size = 95;
