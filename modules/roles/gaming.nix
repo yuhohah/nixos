@@ -1,5 +1,8 @@
 { config, lib, pkgs, ... }:
 
+let
+  longshotLauncher = pkgs.callPackage ../../pkgs/longshot-launcher.nix { };
+in
 {
   options.my.roles.gaming.enable = lib.mkEnableOption "Gaming Role (Steam, GameMode, graphics, kernel tuning and desktop profile)";
 
@@ -17,6 +20,7 @@
       mangohud
       goverlay
       gamescope
+      longshotLauncher
     ];
 
     # Otimização GameMode
