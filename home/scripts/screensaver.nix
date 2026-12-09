@@ -30,7 +30,7 @@ let
   stopScreensaver = pkgs.writeShellScriptBin "stop-screensaver" ''
     ${pkgs.procps}/bin/pkill -f '[a]lacritty --class screensaver' 2>/dev/null || true
     ${pkgs.procps}/bin/pkill -f '[t]erminal-saver' 2>/dev/null || true
-    if command -v hyprctl >/dev/null 2>&1; then
+    if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
       hyprctl keyword cursor:inactive_timeout 0 >/dev/null 2>&1 || true
     fi
   '';
@@ -38,9 +38,14 @@ let
   runScreensaver = pkgs.writeShellScriptBin "run-screensaver" ''
     set -euo pipefail
 
-    # Nunca abrir screensaver enquanto a sessão estiver bloqueada
+    # Nunca abrir screensaver enquanto a sessão estiver bloqueada (Hyprlock ou Noctalia)
     if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
       exit 0
+    fi
+    if command -v noctalia >/dev/null 2>&1; then
+      if [ "$(noctalia msg status 2>/dev/null | ${pkgs.jq}/bin/jq -r '.locked // false' 2>/dev/null || echo false)" = "true" ]; then
+        exit 0
+      fi
     fi
 
     # Evita instâncias duplicadas do screensaver
@@ -53,7 +58,7 @@ let
       CONFIG_FILE="${screensaverConfig}"
     fi
 
-    if command -v hyprctl >/dev/null 2>&1; then
+    if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
       hyprctl keyword cursor:inactive_timeout 0.1 >/dev/null 2>&1 || true
 
       mapfile -t WORKSPACES < <(
@@ -74,13 +79,28 @@ let
         done
         exit 0
       fi
+    elif ( [ -n "''${UMBRIEL_SOCKET:-}" ] || [ "''${XDG_CURRENT_DESKTOP:-}" = "umbriel" ] ) && command -v umbriel >/dev/null 2>&1; then
+      mapfile -t OUTPUTS < <(
+        umbriel outputs --json 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[] | select(.enabled == true) | .name' 2>/dev/null || true
+      )
+
+      if [ "''${#OUTPUTS[@]}" -gt 0 ]; then
+        for out in "''${OUTPUTS[@]}"; do
+          ${pkgs.coreutils}/bin/nohup ${pkgs.alacritty}/bin/alacritty \
+            --class "screensaver-''${out}" \
+            --title screensaver \
+            --config-file "$CONFIG_FILE" \
+            -e ${terminalSaver}/bin/terminal-saver >/dev/null 2>&1 &
+        done
+        exit 0
+      fi
     fi
 
-    exec ${pkgs.alacritty}/bin/alacritty \
+    ${pkgs.coreutils}/bin/nohup ${pkgs.alacritty}/bin/alacritty \
       --class screensaver \
       --title screensaver \
       --config-file "$CONFIG_FILE" \
-      -e ${terminalSaver}/bin/terminal-saver
+      -e ${terminalSaver}/bin/terminal-saver >/dev/null 2>&1 &
   '';
 in
 {

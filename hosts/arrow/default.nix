@@ -55,6 +55,17 @@
       ];
     };
 
+    programs.ssh.settings = {
+      # Conexão via Tailscale MagicDNS para o workstation desktop (shield)
+      "shield" = {
+        HostName = "shield";
+        User = "luan";
+        IdentityFile = "~/.ssh/id_ed25519";
+        ServerAliveInterval = 30;
+        ServerAliveCountMax = 3;
+      };
+    };
+
     home.packages = [
       (pkgs.writeShellScriptBin "tunnel-shield" ''
         echo "=========================================================="

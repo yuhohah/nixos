@@ -8,7 +8,6 @@ A modular, reproducible, and performance-tuned **NixOS** multi-host setup featur
 [![Hyprland](https://img.shields.io/badge/Compositor-Hyprland-00c8ff?logo=wayland&logoColor=white&style=flat-square)](https://hyprland.org)
 [![Quickshell](https://img.shields.io/badge/Shell-Quickshell%20QML-7aa2f7?style=flat-square)](https://quickshell.outfoxxed.me)
 [![Theme](https://img.shields.io/badge/Theme-Catppuccin%20Mocha-cba6f7?style=flat-square)](https://github.com/catppuccin/catppuccin)
-[![Secrets](https://img.shields.io/badge/Secrets-Agenix-ff9e64?style=flat-square)](https://github.com/ryantm/agenix)
 [![Architecture](https://img.shields.io/badge/Config-Flakes%20%2B%20Home--Manager-585b70?style=flat-square)](https://github.com/nix-community/home-manager)
 
 </div>
@@ -116,8 +115,6 @@ The setup integrates a multi-device AI workflow between the workstation server a
   nix-shell
   ```
   Provides Node.js 24, pinned T3 Code CLI, and OpenCode.
-- **Secret Encryption via Agenix**:
-  Sensitive tokens are encrypted using SSH ed25519 public keys (`secrets/secrets.nix`) and safely decrypted into memory at `/run/user/1000/agenix/`.
 
 ---
 
@@ -176,10 +173,8 @@ The flake features a custom NixOS generation tracking engine (`modules/system/tr
 │   ├── mako/                  # Notification daemon setup
 │   ├── alacritty/             # Terminal configuration
 │   ├── scripts/               # Custom declarative utility scripts
-│   ├── t3code/                # T3 Code service definition & package wrapper
-│   └── secrets/               # Agenix decryption hooks for user services
+│   └── t3code/                # T3 Code service definition & package wrapper
 │
-├── secrets/                   # Agenix encrypted secrets (.age) and recipient keys
 ├── images/                    # System showcase screenshots and wallpapers
 └── docs/                      # Architecture documentation and ADRs
 ```
@@ -246,18 +241,6 @@ ai-tunnel
 ```
 Then access:
 - **T3 Code**: [http://localhost:3773](http://localhost:3773)
-
-### 4. Manage Secrets (Agenix)
-
-To edit or add secrets:
-```bash
-cd secrets
-nix run github:ryantm/agenix -- -e <secret>.age
-```
-To re-encrypt for all recipients defined in `secrets/secrets.nix`:
-```bash
-nix run github:ryantm/agenix -- -r
-```
 
 ---
 

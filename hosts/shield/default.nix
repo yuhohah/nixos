@@ -54,11 +54,12 @@
   # Role de jogos e usuário
   my.roles.gaming.enable = true;
 
-  # Stack de AI, segredos e layout desktop
+  # Stack de AI e layout desktop
   home-manager.users.luan = {
+    home.stateVersion = "26.11";
+
     imports = [
       ../../home/t3code
-      ../../home/secrets
     ];
 
     my.quickshell.configFile = ../../home/quickshell/hosts/shield/shell.json;
@@ -81,9 +82,21 @@
     };
   };
 
-  # Kernel mais recente e governor de desempenho para desktop
+  # Versão inicial da nova instalação do shield
+  system.stateVersion = "26.11";
+
+  # Partição dedicada de jogos (exFAT, LABEL=Jogos)
+  fileSystems."/mnt/Jogos" = {
+    device = "/dev/disk/by-uuid/F239-B8DB";
+    fsType = "exfat";
+    options = [ "rw" "uid=1000" "gid=996" "umask=0022" "noatime" "nofail" "x-systemd.device-timeout=5s" ];
+  };
+
+  # Kernel mais recente, firmware e perfil de energia/desempenho herdados do desktop anterior
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  hardware.enableRedistributableFirmware = true;
   powerManagement.cpuFreqGovernor = "performance";
+  services.power-profiles-daemon.enable = false;
 
   # SSH restrito à interface tailscale0 e autenticação somente por chave
   services.openssh = {

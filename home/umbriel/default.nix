@@ -331,7 +331,12 @@ let
         match.app_id = "^screensaver$";
         default_fullscreen = true;
       }
-    ];
+    ]
+    ++ map (m: {
+      match.app_id = "^screensaver-${m.output}$";
+      default_output = m.output;
+      default_fullscreen = true;
+    }) monitors;
 
     layer_rule = [
       {

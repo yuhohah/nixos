@@ -457,24 +457,50 @@ in
           widget = lockscreenWidgetsMap;
         };
 
+        hooks = {
+          session_locked = [ "stop-screensaver" ];
+        };
+
         idle = {
+          behavior_order =
+            [ "screensaver" "lock" "screen-off" ]
+            ++ lib.optionals cfg.isLaptop [ "suspend" ];
+
           behavior =
+            let
+              idleCfg = config.my.hypridle;
+              screensaverCmd =
+                if idleCfg.dimOnIdle
+                then "brightnessctl -s set ${idleCfg.dimLevel}; run-screensaver"
+                else "run-screensaver";
+              screensaverResumeCmd =
+                if idleCfg.dimOnIdle
+                then "brightnessctl -r || brightnessctl set ${idleCfg.resumeBrightness}; stop-screensaver"
+                else "stop-screensaver";
+            in
             {
+              screensaver = {
+                enabled = true;
+                timeout = idleCfg.screensaverTimeout;
+                action = "command";
+                command = screensaverCmd;
+                resume_command = screensaverResumeCmd;
+              };
               lock = {
                 enabled = true;
-                timeout = config.my.hypridle.lockTimeout;
+                timeout = idleCfg.lockTimeout;
                 action = "lock";
               };
               screen-off = {
                 enabled = true;
-                timeout = config.my.hypridle.dpmsTimeout;
+                timeout = idleCfg.dpmsTimeout;
                 action = "screen_off";
               };
             }
             // lib.optionalAttrs cfg.isLaptop {
               suspend = {
                 enabled = true;
-                timeout = config.my.hypridle.suspendTimeout;
+                timeout = idleCfg.suspendTimeout;
                 action = "suspend";
               };
             };

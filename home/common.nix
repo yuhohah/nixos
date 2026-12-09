@@ -56,11 +56,6 @@
       fi
     '';
 
-    shellAliases = {
-      ai-tunnel = lib.mkDefault "ssh -N nixos-ai-tunnel";
-      ai-tunnel-remote = lib.mkDefault "ssh -N nixos-ai-tunnel-ts";
-    };
-
     oh-my-zsh = {
       enable = true;
       plugins = [ "git" "sudo" "docker" ];
@@ -73,42 +68,10 @@
     enableDefaultConfig = false;
     settings = {
       "*" = {};
-
-      # Conexão via Tailscale MagicDNS
-      "shield" = {
-        HostName = "shield";
-        User = "luan";
-        IdentityFile = "~/.ssh/id_ed25519";
-        ServerAliveInterval = 30;
-        ServerAliveCountMax = 3;
-      };
-
-      "nixos-ai-tunnel" = {
-        HostName = "shield";
-        User = "luan";
-        IdentityFile = "~/.ssh/id_ed25519";
-        LocalForward = [
-          "3773 localhost:3773"
-        ];
-        ServerAliveInterval = 30;
-        ServerAliveCountMax = 3;
-      };
-
-      # Alias legado mantido por compatibilidade (também via MagicDNS)
-      "nixos-ai-tunnel-ts" = {
-        HostName = "shield";
-        User = "luan";
-        IdentityFile = "~/.ssh/id_ed25519";
-        LocalForward = [
-          "3773 localhost:3773"
-        ];
-        ServerAliveInterval = 30;
-        ServerAliveCountMax = 3;
-      };
     };
   };
 
-  home.stateVersion = "25.05";
+  home.stateVersion = lib.mkDefault "25.05";
 
   services.udiskie = {
     enable = true;

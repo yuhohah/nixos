@@ -74,7 +74,7 @@
     environment.etc."ssl/cert.pem".source = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
 
     nixpkgs.config.allowUnfree = true;
-    system.stateVersion = "25.05"; # Retirado do common anterior
+    system.stateVersion = lib.mkDefault "25.05"; # Padrão legado (ex: arrow); hosts novos podem sobrescrever
 
     time.timeZone = "America/Sao_Paulo";
 
