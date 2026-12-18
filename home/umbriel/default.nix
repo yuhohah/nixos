@@ -88,15 +88,15 @@ let
 
   outputConfigs = builtins.listToAttrs (lib.imap0 buildOutputConfig monitors);
 
-  # Gera atalhos Mod+1..0 e Mod+Shift+1..0 espelhando o Hyprland (incluindo salto direto entre monitores)
+  # Gera atalhos Mod+1..0 e Mod+Shift+1..0 (salto direto por nome global quando pinned, ou por --index quando dinâmico)
   workspaceBinds = builtins.listToAttrs (lib.concatMap (i:
     let
       wsStr = toString i;
       key = if i == 10 then "0" else wsStr;
       selector =
         if hasPinnedWorkspaces
-        then "--name ${wsStr} --output ${monitorForWorkspace wsStr}"
-        else wsStr;
+        then wsStr
+        else "--index ${wsStr}";
     in
     [
       {
