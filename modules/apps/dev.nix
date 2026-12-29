@@ -8,6 +8,7 @@
       vscode
       obsidian
       antigravity-ide
+      chatgpt
       codex
       opencode
       android-studio
