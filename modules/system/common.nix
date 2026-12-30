@@ -20,7 +20,7 @@
   config = lib.mkIf config.my.system.core.enable {
     boot.loader = {
       systemd-boot = {
-        enable = true;
+        enable = lib.mkDefault true;
         graceful = true; # Don't fail if EFI NVRAM is full (no space for new boot entry)
       };
       efi.canTouchEfiVariables = true;
@@ -37,19 +37,6 @@
     services.fstrim.enable = true;
 
     fileSystems."/".options = [ "noatime" ];
-
-    zramSwap = {
-      enable = true;
-      memoryPercent = 50;
-    };
-
-    # Tuning de memória para ZRAM (latência zero, evita readahead de 8 páginas e stutter de kswapd)
-    boot.kernel.sysctl = {
-      "vm.page-cluster" = 0;
-      "vm.swappiness" = 100;
-      "vm.watermark_boost_factor" = 0;
-      "vm.watermark_scale_factor" = 125;
-    };
 
     nix.settings = {
       experimental-features = [ "nix-command" "flakes" ];

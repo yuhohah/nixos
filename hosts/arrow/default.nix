@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   networking.hostName = "arrow";
@@ -105,6 +105,19 @@
       categories = [ "Network" "Development" ];
     };
   };
+
+  # Aceleração de vídeo (VA-API) para GPU integrada Intel
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [
+      intel-media-driver
+      intel-vaapi-driver
+      vpl-gpu-rt
+    ];
+  };
+
+  # Swap desativado no arrow (mantido apenas no shield)
+  swapDevices = lib.mkForce [ ];
 
   boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.enableRedistributableFirmware = true;

@@ -60,6 +60,8 @@
       ../../home/t3code
     ];
 
+    my.experimental.noctalia.razerHeadsetIconSync = true;
+
     my.desktop = {
       keyboard = {
         layout = "us";
@@ -88,9 +90,44 @@
     options = [ "rw" "uid=1000" "gid=996" "umask=0022" "noatime" "nofail" "x-systemd.device-timeout=5s" "x-gvfs-show" "x-gvfs-name=Jogos" ];
   };
 
+  # Bootloader Limine leve (UEFI) para alternar entre NixOS e Windows 11
+  boot.loader = {
+    timeout = 5;
+    systemd-boot.enable = false;
+    limine = {
+      enable = true;
+      efiSupport = true;
+      maxGenerations = 10;
+      style.wallpapers = [ ];
+      extraEntries = ''
+        /Windows 11
+            protocol: efi
+            path: guid(013c4697-1b81-4722-a4f2-0b0b6dfe958f):/EFI/Microsoft/Boot/bootmgfw.efi
+      '';
+    };
+  };
+
+  # Evita diferença de 3h no relógio ao alternar entre NixOS e Windows
+  time.hardwareClockInLocalTime = true;
+
+  # Swap via ZRAM apenas no shield
+  zramSwap = {
+    enable = true;
+    memoryPercent = 50;
+  };
+
+  # Tuning de memória para ZRAM (latência zero, evita readahead de 8 páginas e stutter de kswapd)
+  boot.kernel.sysctl = {
+    "vm.page-cluster" = 0;
+    "vm.swappiness" = 100;
+    "vm.watermark_boost_factor" = 0;
+    "vm.watermark_scale_factor" = 125;
+  };
+
   # Kernel mais recente, firmware e perfil de energia/desempenho herdados do desktop anterior
   boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.enableRedistributableFirmware = true;
+  hardware.bluetooth.enable = false;
   powerManagement.cpuFreqGovernor = "performance";
   services.power-profiles-daemon.enable = false;
 
