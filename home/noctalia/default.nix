@@ -10,7 +10,6 @@ let
     pw_dump="${pkgs.pipewire}/bin/pw-dump"
     jq_bin="${pkgs.jq}/bin/jq"
     wpctl_bin="${pkgs.wireplumber}/bin/wpctl"
-    noctalia_bin="${pkgs.noctalia}/bin/noctalia"
 
     sinks_json="$("$pw_dump" | "$jq_bin" -c '
       [ .[]
@@ -40,19 +39,20 @@ let
     fi
 
     target_id="$(printf '%s' "$sinks_json" | "$jq_bin" -r ".[$target_idx].id")"
-    target_info="$(printf '%s' "$sinks_json" | "$jq_bin" -r ".[$target_idx] | \"\(.name) \(.desc)\"")"
 
     if [ "$count" -gt 1 ]; then
       "$wpctl_bin" set-default "$target_id"
     fi
-
+    ${lib.optionalString cfg.razerHeadsetIconSync ''
+    target_info="$(printf '%s' "$sinks_json" | "$jq_bin" -r ".[$target_idx] | \"\(.name) \(.desc)\"")"
     if printf '%s' "$target_info" | grep -qi 'razer'; then
       desired='"headset"'
     else
       desired='""'
     fi
 
-    "$noctalia_bin" msg config-set widget.volume.glyph "$desired" >/dev/null 2>&1 || true
+    "${pkgs.noctalia}/bin/noctalia" msg config-set widget.volume.glyph "$desired" >/dev/null 2>&1 || true
+    ''}
   '';
 
   noctaliaVolumeIconSync = pkgs.writeShellScriptBin "noctalia-volume-icon-sync" ''
@@ -93,6 +93,376 @@ let
       esac
     done
   '';
+
+  noctaliaNetworkTools = pkgs.writeShellScriptBin "noctalia-network-tools" ''
+    set -euo pipefail
+
+    export PATH="${lib.makeBinPath [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.gawk
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.iproute2
+      pkgs.networkmanager
+      pkgs.procps
+      pkgs.qrencode
+    ]}:$PATH"
+
+    runtime_dir="''${XDG_RUNTIME_DIR:-/tmp}/noctalia-network-tools"
+    pid_file="$runtime_dir/speedtest.pid"
+
+    ensure_runtime_dir() {
+      mkdir -p "$runtime_dir"
+      chmod 700 "$runtime_dir" 2>/dev/null || true
+    }
+
+    get_active_conn() {
+      local line raw_type
+      line="$(nmcli -t -f TYPE,DEVICE,NAME connection show --active 2>/dev/null | grep -E '^(802-11-wireless|802-3-ethernet|wifi|ethernet):' | head -n1 || true)"
+      ACTIVE_TYPE="none"
+      ACTIVE_IFACE=""
+      ACTIVE_NAME=""
+      if [ -n "$line" ]; then
+        raw_type="$(printf '%s' "$line" | cut -d: -f1)"
+        ACTIVE_IFACE="$(printf '%s' "$line" | cut -d: -f2)"
+        ACTIVE_NAME="$(printf '%s' "$line" | cut -d: -f3- | sed 's/\\:/:/g; s/\\\\/\\/g')"
+        case "$raw_type" in
+          802-11-wireless|wifi) ACTIVE_TYPE="wifi" ;;
+          802-3-ethernet|ethernet) ACTIVE_TYPE="ethernet" ;;
+        esac
+      fi
+    }
+
+    get_vpn_conn() {
+      local line
+      line="$(nmcli -t -f TYPE,NAME connection show 2>/dev/null | grep -E '^(wireguard|vpn):' | head -n1 || true)"
+      VPN_NAME=""
+      VPN_AVAILABLE="false"
+      VPN_STATE="none"
+      if [ -n "$line" ]; then
+        VPN_NAME="$(printf '%s' "$line" | cut -d: -f2- | sed 's/\\:/:/g; s/\\\\/\\/g')"
+        VPN_AVAILABLE="true"
+      elif nmcli -t -f NAME connection show 2>/dev/null | grep -Fxq "proton"; then
+        VPN_NAME="proton"
+        VPN_AVAILABLE="true"
+      fi
+
+      if [ "$VPN_AVAILABLE" = "true" ]; then
+        if nmcli -t -f NAME connection show --active 2>/dev/null | sed 's/\\:/:/g; s/\\\\/\\/g' | grep -Fxq "$VPN_NAME"; then
+          VPN_STATE="connected"
+        else
+          VPN_STATE="disconnected"
+        fi
+      fi
+    }
+
+    detect_dns() {
+      local con="$1"
+      if [ -z "$con" ]; then
+        printf 'DHCP'
+        return
+      fi
+      local dns_setting ignore_auto
+      dns_setting="$(nmcli -g ipv4.dns connection show "$con" 2>/dev/null || true)"
+      ignore_auto="$(nmcli -g ipv4.ignore-auto-dns connection show "$con" 2>/dev/null || true)"
+
+      if [ "$ignore_auto" != "yes" ] || [ -z "$dns_setting" ]; then
+        printf 'DHCP'
+      elif printf '%s' "$dns_setting" | grep -q "1.1.1.1"; then
+        printf 'Cloudflare'
+      elif printf '%s' "$dns_setting" | grep -q "8.8.8.8"; then
+        printf 'Google'
+      else
+        printf 'Personalizado'
+      fi
+    }
+
+    kill_tree() {
+      local sig="$1"
+      local parent="$2"
+      local children child
+      kill -STOP "$parent" 2>/dev/null || true
+      children="$(pgrep -P "$parent" 2>/dev/null || true)"
+      for child in $children; do
+        kill_tree "$sig" "$child"
+      done
+      kill "-$sig" "$parent" 2>/dev/null || true
+      kill -CONT "$parent" 2>/dev/null || true
+    }
+
+    stop_speedtest() {
+      if [ -f "$pid_file" ]; then
+        local old_pid
+        old_pid="$(cat "$pid_file" 2>/dev/null || true)"
+        rm -f "$pid_file"
+        if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+          kill_tree TERM "$old_pid"
+          sleep 0.15
+          kill_tree KILL "$old_pid"
+        fi
+      fi
+    }
+
+    escape_qr() {
+      printf '%s' "$1" | sed 's/\\/\\\\/g; s/;/\\;/g; s/,/\\,/g; s/:/\\:/g; s/"/\\"/g'
+    }
+
+    cmd="''${1:-status}"
+    shift || true
+
+    case "$cmd" in
+      status)
+        get_active_conn
+        get_vpn_conn
+        ssid=""
+        if [ "$ACTIVE_TYPE" = "wifi" ] && [ -n "$ACTIVE_NAME" ]; then
+          ssid="$(nmcli -g 802-11-wireless.ssid connection show "$ACTIVE_NAME" 2>/dev/null || true)"
+          [ -z "$ssid" ] && ssid="$ACTIVE_NAME"
+        fi
+        dns="$(detect_dns "$ACTIVE_NAME")"
+        printf 'connection=%s\n' "$ACTIVE_NAME"
+        printf 'iface=%s\n' "$ACTIVE_IFACE"
+        printf 'type=%s\n' "$ACTIVE_TYPE"
+        printf 'ssid=%s\n' "$ssid"
+        printf 'dns=%s\n' "$dns"
+        printf 'vpn_available=%s\n' "$VPN_AVAILABLE"
+        printf 'vpn_name=%s\n' "$VPN_NAME"
+        printf 'vpn_state=%s\n' "$VPN_STATE"
+        ;;
+
+      dns-set)
+        provider="''${1:-}"
+        get_active_conn
+        if [ -z "$ACTIVE_NAME" ]; then
+          echo "Nenhuma conexão ativa encontrada" >&2
+          exit 1
+        fi
+        case "$provider" in
+          DHCP)
+            nmcli connection modify "$ACTIVE_NAME" ipv4.ignore-auto-dns no ipv4.dns ""
+            nmcli connection modify "$ACTIVE_NAME" ipv6.ignore-auto-dns no ipv6.dns "" 2>/dev/null || true
+            ;;
+          Cloudflare)
+            nmcli connection modify "$ACTIVE_NAME" ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 1.0.0.1"
+            nmcli connection modify "$ACTIVE_NAME" ipv6.ignore-auto-dns yes ipv6.dns "2606:4700:4700::1111 2606:4700:4700::1001" 2>/dev/null || true
+            ;;
+          Google)
+            nmcli connection modify "$ACTIVE_NAME" ipv4.ignore-auto-dns yes ipv4.dns "8.8.8.8 8.8.4.4"
+            nmcli connection modify "$ACTIVE_NAME" ipv6.ignore-auto-dns yes ipv6.dns "2001:4860:4860::8888 2001:4860:4860::8844" 2>/dev/null || true
+            ;;
+          *)
+            echo "Provedor DNS inválido: $provider (use DHCP, Cloudflare ou Google)" >&2
+            exit 1
+            ;;
+        esac
+        nmcli connection up "$ACTIVE_NAME" >/dev/null
+        printf '%s\n' "$provider"
+        ;;
+
+      vpn-toggle)
+        action="''${1:-toggle}"
+        get_vpn_conn
+        if [ "$VPN_AVAILABLE" != "true" ] || [ -z "$VPN_NAME" ]; then
+          echo "Nenhuma conexão VPN configurada no NetworkManager" >&2
+          exit 1
+        fi
+
+        target="$action"
+        if [ "$target" = "toggle" ]; then
+          if [ "$VPN_STATE" = "connected" ]; then
+            target="down"
+          else
+            target="up"
+          fi
+        fi
+
+        if [ "$target" = "up" ]; then
+          nmcli connection up "$VPN_NAME" >/dev/null
+          printf 'connected\n'
+        else
+          nmcli connection down "$VPN_NAME" >/dev/null
+          printf 'disconnected\n'
+        fi
+        ;;
+
+      wifi-qr)
+        ensure_runtime_dir
+        rm -f "$runtime_dir"/wifi-qr-*.png
+
+        wifi_line="$(nmcli -t -f TYPE,DEVICE,NAME connection show --active 2>/dev/null | grep -E '^(802-11-wireless|wifi):' | head -n1 || true)"
+        if [ -z "$wifi_line" ]; then
+          echo "Conecte-se a uma rede Wi-Fi para gerar o QR Code" >&2
+          exit 1
+        fi
+
+        wifi_con="$(printf '%s' "$wifi_line" | cut -d: -f3- | sed 's/\\:/:/g; s/\\\\/\\/g')"
+        ssid="$(nmcli -g 802-11-wireless.ssid connection show "$wifi_con" 2>/dev/null || true)"
+        [ -z "$ssid" ] && ssid="$wifi_con"
+
+        key_mgmt="$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$wifi_con" 2>/dev/null || true)"
+        sec_type="WPA"
+        password=""
+
+        if [ -z "$key_mgmt" ]; then
+          sec_type="nopass"
+        elif [ "$key_mgmt" = "none" ]; then
+          password="$(nmcli -s -g 802-11-wireless-security.wep-key0 connection show "$wifi_con" 2>/dev/null || true)"
+          if [ -n "$password" ]; then
+            sec_type="WEP"
+          else
+            sec_type="nopass"
+          fi
+        else
+          sec_type="WPA"
+          password="$(nmcli -s -g 802-11-wireless-security.psk connection show "$wifi_con" 2>/dev/null || true)"
+        fi
+
+        esc_ssid="$(escape_qr "$ssid")"
+        if [ "$sec_type" = "nopass" ] || [ -z "$password" ]; then
+          qr_data="WIFI:T:nopass;S:$esc_ssid;;"
+        else
+          esc_pass="$(escape_qr "$password")"
+          qr_data="WIFI:T:$sec_type;S:$esc_ssid;P:$esc_pass;;"
+        fi
+
+        out_file="$runtime_dir/wifi-qr-$$-$(date +%s%N).png"
+        qrencode -s 8 -m 2 -t PNG -o "$out_file" "$qr_data"
+        chmod 600 "$out_file"
+
+        printf 'path=%s\n' "$out_file"
+        printf 'ssid=%s\n' "$ssid"
+        printf 'security=%s\n' "$sec_type"
+        printf 'password=%s\n' "$password"
+        ;;
+
+      qr-clear)
+        rm -f "$runtime_dir"/wifi-qr-*.png 2>/dev/null || true
+        ;;
+
+      speedtest-stop)
+        stop_speedtest
+        ;;
+
+      speedtest-run)
+        ensure_runtime_dir
+        stop_speedtest
+
+        iface="$(ip route show default 2>/dev/null | awk 'NR==1 { for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit } }')"
+        if [ -z "$iface" ] || [ ! -r "/sys/class/net/$iface/statistics/rx_bytes" ]; then
+          printf 'error\tNenhuma interface de rede ativa\n'
+          exit 1
+        fi
+
+        printf '%s\n' "$$" > "$pid_file"
+
+        worker_pids=()
+        stop_workers() {
+          for pid in "''${worker_pids[@]}"; do
+            kill_tree KILL "$pid"
+          done
+          worker_pids=()
+        }
+
+        cleanup() {
+          stop_workers
+          local child
+          for child in $(pgrep -P "$$" 2>/dev/null || true); do
+            kill_tree KILL "$child"
+          done
+          if [ -f "$pid_file" ] && [ "$(cat "$pid_file" 2>/dev/null || true)" = "$$" ]; then
+            rm -f "$pid_file"
+          fi
+        }
+        trap cleanup INT TERM HUP EXIT
+
+        run_phase() {
+          local mode="$1"
+          local stat_file="$2"
+          local prog_base="$3"
+          local ticks=20
+          local i t0 b0 t1 b1 dt db t_warm b_warm mbps prog avg
+
+          printf 'phase\t%s\n' "$mode"
+
+          for _ in 1 2 3; do
+            if [ "$mode" = "down" ]; then
+              (
+                while true; do
+                  curl -s --max-time 6 -H "User-Agent: Mozilla/5.0" -H "Referer: https://speed.cloudflare.com/" \
+                    "https://speed.cloudflare.com/__down?bytes=50000000" >/dev/null 2>&1 || sleep 0.2
+                done
+              ) &
+            else
+              (
+                while true; do
+                  head -c 10000000 /dev/zero | curl -s --max-time 6 -H "User-Agent: Mozilla/5.0" -H "Referer: https://speed.cloudflare.com/" \
+                    -X POST --data-binary @- "https://speed.cloudflare.com/__up" >/dev/null 2>&1 || sleep 0.2
+                done
+              ) &
+            fi
+            worker_pids+=($!)
+          done
+
+          t0="$(date +%s%N)"
+          b0="$(cat "$stat_file" 2>/dev/null || echo 0)"
+          t_warm="$t0"
+          b_warm="$b0"
+
+          for i in $(seq 1 "$ticks"); do
+            sleep 0.25
+            t1="$(date +%s%N)"
+            b1="$(cat "$stat_file" 2>/dev/null || echo 0)"
+            dt=$(( t1 - t0 ))
+            db=$(( b1 - b0 ))
+            t0="$t1"
+            b0="$b1"
+            if [ "$i" -eq 2 ]; then
+              t_warm="$t1"
+              b_warm="$b1"
+            fi
+            if [ "$dt" -gt 0 ] && [ "$db" -ge 0 ]; then
+              mbps="$(awk -v db="$db" -v dt="$dt" 'BEGIN { printf "%.1f", (db * 8000.0) / dt }')"
+            else
+              mbps="0.0"
+            fi
+            prog="$(awk -v base="$prog_base" -v idx="$i" -v total="$ticks" 'BEGIN { printf "%.3f", base + (idx / total) * 0.5 }')"
+            printf '%s\t%s\t%s\n' "$mode" "$mbps" "$prog"
+          done
+
+          stop_workers
+
+          local total_dt total_db
+          total_dt=$(( t0 - t_warm ))
+          total_db=$(( b0 - b_warm ))
+          if [ "$total_dt" -gt 0 ] && [ "$total_db" -ge 0 ]; then
+            avg="$(awk -v db="$total_db" -v dt="$total_dt" 'BEGIN { printf "%.1f", (db * 8000.0) / dt }')"
+          else
+            avg="0.0"
+          fi
+
+          if [ "$mode" = "down" ]; then
+            FINAL_DOWN="$avg"
+          else
+            FINAL_UP="$avg"
+          fi
+        }
+
+        FINAL_DOWN="0.0"
+        FINAL_UP="0.0"
+        run_phase "down" "/sys/class/net/$iface/statistics/rx_bytes" "0.0"
+        sleep 0.3
+        run_phase "up" "/sys/class/net/$iface/statistics/tx_bytes" "0.5"
+        printf 'done\t%s\t%s\n' "$FINAL_DOWN" "$FINAL_UP"
+        ;;
+
+      *)
+        echo "Uso: noctalia-network-tools <status|dns-set|vpn-toggle|wifi-qr|qr-clear|speedtest-run|speedtest-stop>" >&2
+        exit 1
+        ;;
+    esac
+  '';
+
   lockscreenAvatar = pkgs.runCommand "noctalia-lockscreen-avatar.png" {
     nativeBuildInputs = [ pkgs.imagemagick ];
   } ''
@@ -243,6 +613,7 @@ in
   options.my.experimental.noctalia = {
     enable = lib.mkEnableOption "Experimental Noctalia desktop experience (Noctalia Shell + Luciole Files)";
     isLaptop = lib.mkEnableOption "Laptop-specific Noctalia adjustments (battery/bluetooth/power-profile visibility and laptop idle timeouts)";
+    razerHeadsetIconSync = lib.mkEnableOption "Sync Noctalia volume widget icon when switching to/from a Razer USB headset";
   };
 
   config = lib.mkIf cfg.enable {
@@ -290,7 +661,10 @@ in
         };
 
         plugins = {
-          enabled = [ "noctalia/bitwarden" ];
+          enabled = [
+            "noctalia/bitwarden"
+            "luan/network-tools"
+          ];
         };
 
         plugin_settings = {
@@ -373,7 +747,7 @@ in
         };
 
         brightness = {
-          enable_scheduled_brightness = true;
+          enable_scheduled_brightness = cfg.isLaptop;
         };
 
         control_center = {
@@ -525,6 +899,9 @@ in
             network = {
               glyph_position = "after";
               show_label = false;
+              actions = {
+                right = "panel-toggle luan/network-tools:panel";
+              };
             };
 
             notifications = {
@@ -560,12 +937,16 @@ in
 
     home.packages = [
       noctaliaAudioSinkCycle
-      noctaliaVolumeIconSync
+      noctaliaNetworkTools
       pkgs.bitwarden-cli
       pkgs.wtype
+    ] ++ lib.optionals cfg.razerHeadsetIconSync [
+      noctaliaVolumeIconSync
     ];
 
-    systemd.user.services.noctalia-volume-icon-sync = {
+    xdg.dataFile."noctalia/plugins/network-tools".source = ./plugins/network-tools;
+
+    systemd.user.services.noctalia-volume-icon-sync = lib.mkIf cfg.razerHeadsetIconSync {
       Unit = {
         Description = "Sincroniza o ícone do widget de volume do Noctalia com o dispositivo de saída PipeWire";
         PartOf = [ "noctalia.service" ];
